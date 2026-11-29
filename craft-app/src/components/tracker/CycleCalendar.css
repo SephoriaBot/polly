@@ -70,8 +70,25 @@
 
 .cyc-day.is-ovulation {
   background: var(--blush);
-  border-color: var(--green-dark, var(--sage-dark));
+  border: 3px solid var(--green-dark, var(--sage-dark));
   font-weight: 700;
+}
+
+.cyc-day.is-ovulation::after {
+  content: '✦';
+  position: absolute;
+  top: 1px;
+  right: 4px;
+  font-size: 0.6rem;
+  color: var(--green-dark, var(--sage-dark));
+}
+
+.cyc-day.is-follicular {
+  background: color-mix(in srgb, var(--green-dark, var(--sage-dark)) 14%, transparent);
+}
+
+.cyc-day.is-luteal {
+  background: color-mix(in srgb, var(--pink) 22%, transparent);
 }
 
 .cyc-day.is-today {
@@ -128,4 +145,17 @@
 .cyc-swatch.is-fertile {
   background: var(--blush);
   border-color: var(--green-dark, var(--sage-dark));
+}
+
+.cyc-swatch.is-ovulation {
+  background: var(--blush);
+  border: 3px solid var(--green-dark, var(--sage-dark));
+}
+
+.cyc-swatch.is-follicular {
+  background: color-mix(in srgb, var(--green-dark, var(--sage-dark)) 14%, transparent);
+}
+
+.cyc-swatch.is-luteal {
+  background: color-mix(in srgb, var(--pink) 22%, transparent);
 }
