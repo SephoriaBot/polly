@@ -9,11 +9,16 @@ export interface SleepValue {
   quality: number; // 1-5
 }
 
+export type FlowLevel = 'spotting' | 'light' | 'medium' | 'heavy';
+
 export interface PeriodValue {
   mood: 'good' | 'ok' | 'bad';
-  cramping: boolean;
+  cramping: boolean; // kept in sync with symptoms.includes('cramps') for older entries
   bleeding_start: boolean;
   bleeding_end: boolean;
+  // Added later — older entries won't have these, so always treat as optional.
+  flow?: FlowLevel | null;
+  symptoms?: string[];
 }
 
 export interface WeightValue {
