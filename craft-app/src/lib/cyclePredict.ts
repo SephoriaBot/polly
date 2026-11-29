@@ -468,6 +468,8 @@ export interface DayMark {
   predictedPeriod: boolean;
   fertile: boolean;
   ovulation: boolean;
+  /** Faint background phase for days that aren't period/fertile/ovulation. */
+  phase: 'follicular' | 'luteal' | null;
   logged: boolean; // any entry exists for the day
   flow: FlowLevel | null;
 }
@@ -523,6 +525,25 @@ export function makeDayMarker(
     }
   }
 
+  // Cycle starts we can place days into: real ones, then predicted ones.
+  const cycleStarts = summary.stale ? [] : [...summary.spans.map((s) => s.start), ...summary.predictedStarts];
+
+  function phaseOf(date: string): 'follicular' | 'luteal' | null {
+    let idx = -1;
+    for (let i = 0; i < cycleStarts.length; i++) {
+      if (cycleStarts[i] <= date) idx = i;
+      else break;
+    }
+    if (idx < 0) return null;
+    const cs = cycleStarts[idx];
+    const next = cycleStarts[idx + 1] ?? null;
+    const length = next ? diffDays(cs, next) : summary.cycleLength;
+    const span = summary.spans.find((s) => s.start === cs);
+    const periodLen = span?.end ? diffDays(span.start, span.end) + 1 : summary.periodLength;
+    const key = phaseForDay(diffDays(cs, date) + 1, length, periodLen).key;
+    return key === 'follicular' || key === 'luteal' ? key : null;
+  }
+
   return (date: string): DayMark => {
     const e = byDate.get(date);
     const period = periodDays.has(date);
@@ -532,6 +553,7 @@ export function makeDayMarker(
       predictedPeriod: !period && predictedDays.has(date),
       fertile: fertileDays.has(date) && !period,
       ovulation: ovulationDays.has(date) && !period,
+      phase: period ? null : phaseOf(date),
       logged: !!e,
       flow: e?.flow ?? null,
     };
