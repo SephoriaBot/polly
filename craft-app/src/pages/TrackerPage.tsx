@@ -1,6 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import Icon from '../components/Icon';
-import type { IconName } from '../components/Icon';
 
 import SleepLogForm from '../components/tracker/SleepLogForm';
 import PeriodLogForm from '../components/tracker/PeriodLogForm';
@@ -9,11 +8,13 @@ import CustomLogForm from '../components/tracker/CustomLogForm';
 import TrackerChart from '../components/tracker/TrackerChart';
 import TrackerOverlap from '../components/tracker/TrackerOverlap';
 import HabitTracker from '../components/tracker/HabitTracker';
+import CycleCard from '../components/tracker/CycleCard';
+import CycleCalendar from '../components/tracker/CycleCalendar';
 
 import { TRACKER_CONFIG } from '../data/trackerConfig';
 import type {
   TrackerType,
-  PeriodValue,
+  TrackerLog,
   CustomTrackerDef,
 } from '../types/tracker';
 
@@ -25,10 +26,9 @@ import {
 } from '../lib/trackerApi';
 
 import {
-  getMoonPhase,
-  MOON_ICON_BY_PHASE,
-  type MoonPhase,
-} from '../lib/almanac';
+  computeCycleSummary,
+  makeDayMarker,
+} from '../lib/cyclePredict';
 
 import StitchDivider from '../components/StitchDivider';
 import { localDateKey, localDaysAgoKey } from '../lib/dateKey';
@@ -86,16 +86,7 @@ export default function TrackerPage({
   const [viewMonth, setViewMonth] = useState(currentMonthKey());
   const [refreshKey, setRefreshKey] = useState(0);
 
-  const [cycleDay, setCycleDay] = useState<number | null>(null);
-  const [periodEnded, setPeriodEnded] = useState(false);
-
-  const [cycleMoon, setCycleMoon] = useState<{
-    start: MoonPhase | null;
-    end: MoonPhase | null;
-  }>({
-    start: null,
-    end: null,
-  });
+  const [periodLogs, setPeriodLogs] = useState<TrackerLog[]>([]);
 
   const [customTrackers, setCustomTrackers] = useState<CustomTrackerDef[]>(
     []
@@ -174,72 +165,30 @@ export default function TrackerPage({
   }
 
   /*
-   * Load cycle information.
+   * Load a year of period logs — enough history for cycle averages,
+   * predictions, and the calendar.
    */
   useEffect(() => {
     getTrackerLogsInRange(
       'period',
-      daysAgoISO(90),
+      daysAgoISO(365),
       todayISO()
     )
-      .then((logs) => {
-        const starts = logs
-          .filter(
-            (l) =>
-              (l.value as PeriodValue).bleeding_start
-          )
-          .map((l) => l.log_date)
-          .sort()
-          .reverse();
-
-        if (starts.length === 0) {
-          setCycleDay(null);
-          setPeriodEnded(false);
-          setCycleMoon({
-            start: null,
-            end: null,
-          });
-
-          return;
-        }
-
-        const lastStartDate = starts[0];
-        const lastStart = new Date(lastStartDate);
-
-        const diff =
-          Math.floor(
-            (Date.now() - lastStart.getTime()) /
-              (1000 * 60 * 60 * 24)
-          ) + 1;
-
-        setCycleDay(diff);
-
-        const endLog = logs
-          .filter(
-            (l) =>
-              (l.value as PeriodValue).bleeding_end &&
-              l.log_date >= lastStartDate
-          )
-          .map((l) => l.log_date)
-          .sort()[0];
-
-        setPeriodEnded(!!endLog);
-
-        setCycleMoon({
-          start: getMoonPhase(
-            new Date(`${lastStartDate}T12:00:00Z`)
-          ),
-          end: endLog
-            ? getMoonPhase(
-                new Date(`${endLog}T12:00:00Z`)
-              )
-            : null,
-        });
-      })
+      .then(setPeriodLogs)
       .catch((e) => {
         console.error('failed to load period information', e);
       });
   }, [refreshKey]);
+
+  const cycleSummary = useMemo(
+    () => computeCycleSummary(periodLogs, todayISO()),
+    [periodLogs]
+  );
+
+  const dayMarker = useMemo(
+    () => makeDayMarker(cycleSummary, periodLogs, todayISO()),
+    [cycleSummary, periodLogs]
+  );
 
   function handleSaved() {
     setRefreshKey((k) => k + 1);
@@ -324,61 +273,11 @@ export default function TrackerPage({
         </>
       ) : (
         <>
-          {/* DAY X OF YOUR CYCLE CARD */}
-          {cycleDay !== null && (
-            <div
-              className="card is-tinted"
-            >
-              <div>
-                <Icon name="flower" size={16} /> Day {cycleDay} of
-                your cycle
-                {periodEnded ? ' · period ended' : ''}
-              </div>
-
-              {(cycleMoon.start || cycleMoon.end) && (
-                <div
-                  className="meta-row"
-                >
-                  {cycleMoon.start && (
-                    <span
-                      className="meta-item"
-                    >
-                      <Icon
-                        name={
-                          (MOON_ICON_BY_PHASE[
-                            cycleMoon.start.phaseName
-                          ] ?? 'moon-cloud') as IconName
-                        }
-                        size={14}
-                      />
-
-                      Started under{' '}
-                      {cycleMoon.start.phaseName} (
-                      {cycleMoon.start.illuminationPct}%)
-                    </span>
-                  )}
-
-                  {cycleMoon.end && (
-                    <span
-                      className="meta-item"
-                    >
-                      <Icon
-                        name={
-                          (MOON_ICON_BY_PHASE[
-                            cycleMoon.end.phaseName
-                          ] ?? 'moon-cloud') as IconName
-                        }
-                        size={14}
-                      />
-
-                      Ended under {cycleMoon.end.phaseName} (
-                      {cycleMoon.end.illuminationPct}%)
-                    </span>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
+          {/* CYCLE CARD — day, phase, next-period prediction, insights */}
+          <CycleCard
+            summary={cycleSummary}
+            showEmpty={activeType === 'period'}
+          />
 
           <StitchDivider />
 
@@ -529,6 +428,15 @@ export default function TrackerPage({
           {/* NORMAL TRACKERS */}
           {!isOverlap && (
             <>
+              {activeType === 'period' && (
+                <CycleCalendar
+                  marker={dayMarker}
+                  today={todayISO()}
+                  selectedDate={date}
+                  onSelectDate={setDate}
+                />
+              )}
+
               <label className="form-label">Date</label>
 
               <input
