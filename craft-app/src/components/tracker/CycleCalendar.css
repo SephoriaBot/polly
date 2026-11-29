@@ -1,0 +1,131 @@
+.cyc-cal {
+  margin-top: 1rem;
+}
+
+.cyc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.cyc-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.cyc-dow {
+  text-align: center;
+  font-size: 0.7rem;
+  color: var(--ink-muted, var(--ink-soft));
+  padding-bottom: 2px;
+}
+
+.cyc-day {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+  padding: 0;
+}
+
+.cyc-day:disabled {
+  cursor: default;
+}
+
+.cyc-day.is-future {
+  opacity: 0.85;
+}
+
+.cyc-day.is-period {
+  background: var(--pink);
+  border-color: var(--pink-dark);
+  font-weight: 700;
+}
+
+.cyc-day.is-spotting {
+  background: var(--blush);
+  border-color: var(--pink);
+}
+
+.cyc-day.is-predicted {
+  border: 2px dashed var(--pink-dark);
+}
+
+.cyc-day.is-fertile {
+  background: var(--blush);
+  border-color: var(--green-dark, var(--sage-dark));
+}
+
+.cyc-day.is-ovulation {
+  background: var(--blush);
+  border-color: var(--green-dark, var(--sage-dark));
+  font-weight: 700;
+}
+
+.cyc-day.is-today {
+  box-shadow: 0 0 0 2px var(--text);
+}
+
+.cyc-day.is-selected {
+  outline: 3px solid var(--pink-dark);
+  outline-offset: 1px;
+}
+
+.cyc-dot {
+  position: absolute;
+  bottom: 4px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--text);
+  opacity: 0.55;
+}
+
+.cyc-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 12px;
+  font-size: 0.75rem;
+  color: var(--ink-muted, var(--ink-soft));
+}
+
+.cyc-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cyc-swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 5px;
+  border: 2px solid transparent;
+  display: inline-block;
+}
+
+.cyc-swatch.is-period {
+  background: var(--pink);
+  border-color: var(--pink-dark);
+}
+
+.cyc-swatch.is-predicted {
+  border: 2px dashed var(--pink-dark);
+}
+
+.cyc-swatch.is-fertile {
+  background: var(--blush);
+  border-color: var(--green-dark, var(--sage-dark));
+}
