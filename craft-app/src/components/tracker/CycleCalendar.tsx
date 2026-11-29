@@ -31,6 +31,7 @@ function labelFor(day: DayMark, date: string, isToday: boolean) {
   if (day.predictedPeriod) bits.push('predicted period');
   if (day.ovulation) bits.push('estimated ovulation');
   else if (day.fertile) bits.push('estimated fertile window');
+  else if (day.phase) bits.push(`${day.phase} phase`);
   return bits.join(', ');
 }
 
@@ -102,6 +103,7 @@ export default function CycleCalendar({ marker, today, selectedDate, onSelectDat
             mark.predictedPeriod && 'is-predicted',
             mark.ovulation && 'is-ovulation',
             mark.fertile && !mark.ovulation && 'is-fertile',
+            mark.phase && !mark.fertile && !mark.ovulation && !mark.predictedPeriod && `is-${mark.phase}`,
             isToday && 'is-today',
             isFuture && 'is-future',
             date === selectedDate && 'is-selected',
@@ -134,10 +136,21 @@ export default function CycleCalendar({ marker, today, selectedDate, onSelectDat
           <i className="cyc-swatch is-predicted" /> Predicted
         </span>
         {SHOW_FERTILITY_ESTIMATES && (
-          <span>
-            <i className="cyc-swatch is-fertile" /> Fertile window (est.)
-          </span>
+          <>
+            <span>
+              <i className="cyc-swatch is-fertile" /> Fertile window (est.)
+            </span>
+            <span>
+              <i className="cyc-swatch is-ovulation" /> Ovulation (est.)
+            </span>
+          </>
         )}
+        <span>
+          <i className="cyc-swatch is-follicular" /> Follicular
+        </span>
+        <span>
+          <i className="cyc-swatch is-luteal" /> Luteal
+        </span>
         <span>
           <i className="cyc-dot" style={{ position: 'static' }} /> Logged
         </span>
