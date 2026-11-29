@@ -113,6 +113,18 @@ interface RewardRoll {
   reward_cosmetic_id: string | null;
 }
 
+// A random cosmetic the player doesn't own yet, or null if they own them all.
+async function pickUnownedCosmeticId(userId: string): Promise<string | null> {
+  const [{ data: cosmetics }, { data: ownedRows }] = await Promise.all([
+    supabase.from('cosmetics').select('id'),
+    supabase.from('user_cosmetics').select('cosmetic_id').eq('user_id', userId),
+  ]);
+  const owned = new Set((ownedRows ?? []).map((r) => r.cosmetic_id));
+  const pool = (cosmetics ?? []).filter((c) => !owned.has(c.id));
+  if (pool.length === 0) return null;
+  return pool[Math.floor(Math.random() * pool.length)].id;
+}
+
 async function rollReward(userId: string): Promise<RewardRoll> {
   const type = pickWeightedRewardType(REWARD_WEIGHTS);
 
@@ -296,6 +308,10 @@ export async function claimQuest(
       .eq('id', questId);
   }
 
+  // Only one egg can incubate at a time. If an egg is already in the
+  // Incubator (even a finished one that hasn't been collected yet), swap
+  // this quest's reward for a cosmetic so the quest still completes —
+  // otherwise it would sit unclaimed with nothing telling the player why.
   if (quest.reward_type === 'egg') {
     const { data: companion } = await supabase
       .from('polly_companion')
@@ -304,11 +320,24 @@ export async function claimQuest(
       .single();
 
     if (companion?.active_egg_hatch_at) {
-      // Only one egg at a time — leave the quest active so it can be
-      // claimed once the current egg is collected.
-      return { ok: false, reason: 'egg_already_incubating' };
-    }
+      const cosmeticId = await pickUnownedCosmeticId(userId);
 
+      if (!cosmeticId) {
+        // Nothing left to swap in — tell the player what's blocking the quest.
+        publishToast('Quest done! Collect the egg in your Incubator first, then it can be claimed.');
+        return { ok: false, reason: 'egg_already_incubating' };
+      }
+
+      quest.reward_type = 'cosmetic';
+      quest.reward_cosmetic_id = cosmeticId;
+      await supabase
+        .from('quests')
+        .update({ reward_type: 'cosmetic', reward_cosmetic_id: cosmeticId })
+        .eq('id', questId);
+    }
+  }
+
+  if (quest.reward_type === 'egg') {
     const hatchAt = new Date(Date.now() + EGG_HATCH_HOURS * 60 * 60 * 1000).toISOString();
     await supabase
       .from('polly_companion')
