@@ -2326,3 +2326,133 @@
   font-size: 0.8rem;
   color: var(--ink-muted);
 }
+
+/* ================================================================
+   Login
+   ================================================================ */
+
+.login-page {
+  min-height: 100dvh;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 24px;
+  padding-top: max(24px, 10dvh);
+  overflow-y: auto;
+  background: var(--bg);
+}
+
+.login-card {
+  width: 100%;
+  max-width: 400px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 30px 24px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 20px;
+  box-shadow: 0 8px 24px var(--color-shadow);
+}
+
+.login-head {
+  text-align: center;
+  margin-bottom: 4px;
+}
+
+.login-title {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--pink-dark);
+}
+
+.login-sub {
+  margin-top: 4px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.login-field {
+  display: block;
+}
+
+.login-field .form-label {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.login-field .form-input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.login-notice {
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  background: var(--blush);
+  color: var(--pink-dark);
+}
+
+.login-notice.is-error {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.login-submit {
+  min-height: 46px;
+  margin-top: 4px;
+  font-size: 1rem;
+}
+
+.login-submit:disabled,
+.login-guest:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+
+.login-switch {
+  background: none;
+  border: none;
+  padding: 6px 0;
+  font-family: inherit;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.login-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+.login-divider::before,
+.login-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.login-guest {
+  min-height: 44px;
+  font-size: 0.95rem;
+}
+
+.login-note {
+  font-size: 0.8rem;
+  line-height: 1.4;
+  text-align: center;
+  color: var(--ink-soft);
+}
