@@ -274,10 +274,13 @@ export default function TrackerPage({
       ) : (
         <>
           {/* CYCLE CARD — day, phase, next-period prediction, insights */}
+          
+{activeType === 'period' && (
           <CycleCard
             summary={cycleSummary}
             showEmpty={activeType === 'period'}
           />
+)}
 
           <StitchDivider />
 
