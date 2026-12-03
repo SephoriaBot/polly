@@ -48,6 +48,8 @@ interface Budget {
   fixed_expenses: number;
   hourly_wage: number;
   current_balance: number;
+  /** Last day whose pay has been added to current_balance (YYYY-MM-DD). */
+  balance_settled_through?: string | null;
   net_to_gross_ratio: number;
   flat_deductions_prev: number;
   tax_rate?: number;
@@ -160,6 +162,19 @@ function shiftEndsAt(dayKey: string, sh?: Shift | null): Date | null {
   if (b <= a) end.setDate(end.getDate() + 1);
   if (shiftHours(sh) === "") return null;
   return end;
+}
+
+// First day the current month's calendar shows. Normally today; if some past
+// days haven't been added to the balance yet (app was closed), it starts at
+// the first of those so their pay gets counted. Never goes back over 14 days.
+function calendarStartFor(settledThrough: string | null | undefined, todayD: Date): Date {
+  if (!settledThrough) return todayD;
+  const [y, m, d] = settledThrough.split("-").map(Number);
+  if (!y || !m || !d) return todayD;
+  const next = new Date(y, m - 1, d + 1);
+  const floor = new Date(todayD.getFullYear(), todayD.getMonth(), todayD.getDate() - 14);
+  if (next >= todayD) return todayD;
+  return next < floor ? floor : next;
 }
 
 // Hours past this many in a Sunday–Saturday week are paid at the OT wage.
@@ -647,7 +662,7 @@ const [budget, setBudget] = useState<Budget>({ take_home: 0, fixed_expenses: 0, 
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const isCurrentMonth = selectedYear === today.getFullYear() && selectedMonth === today.getMonth() + 1;
     const firstOfSelected = new Date(selectedYear, selectedMonth - 1, 1);
-    const rangeStart = isCurrentMonth ? today : firstOfSelected;
+    const rangeStart = isCurrentMonth ? calendarStartFor(budget.balance_settled_through, today) : firstOfSelected;
     const lastOfSelected = new Date(selectedYear, selectedMonth, 0);
     const days: Date[] = [];
     const d = new Date(rangeStart);
@@ -656,7 +671,7 @@ const [budget, setBudget] = useState<Budget>({ take_home: 0, fixed_expenses: 0, 
       d.setDate(d.getDate() + 1);
     }
     return days;
-  }, [selectedMonth, selectedYear, dateKey(new Date())]);
+  }, [selectedMonth, selectedYear, dateKey(new Date()), budget.balance_settled_through]);
 
   function buildBillsByDate(allDays: Date[]) {
   const result = buildBillsByDateShared(bills, payments, allDays);
@@ -957,8 +972,7 @@ const [budget, setBudget] = useState<Budget>({ take_home: 0, fixed_expenses: 0, 
   function typedAnchorKey() {
     const now = new Date();
     const d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    if (isShiftOver(dateKey(d), d.getDay())) d.setDate(d.getDate() + 1);
-    return dateKey(d);
+    return dateKey(calendarStartFor(budget.balance_settled_through, d));
   }
 
   function setPriorWeekHoursValue(value: string) {
@@ -983,6 +997,14 @@ const [budget, setBudget] = useState<Budget>({ take_home: 0, fixed_expenses: 0, 
   // calendar's own count) right then, not at midnight.
   const todayKeyNow = dateKey(new Date());
   const todayDone = isShiftOver(todayKeyNow, new Date().getDay());
+  // The latest day that counts as finished: today once its shift has ended,
+  // otherwise yesterday. Everything up to here belongs in the balance.
+  const lastCompleteKeyNow = (() => {
+    if (todayDone) return todayKeyNow;
+    const y = new Date();
+    y.setDate(y.getDate() - 1);
+    return dateKey(y);
+  })();
 
   const priorWeekEffective = (() => {
     const now = new Date();
@@ -995,7 +1017,7 @@ const [budget, setBudget] = useState<Budget>({ take_home: 0, fixed_expenses: 0, 
     if (anchorKey < sundayKey) anchorKey = sundayKey;
     const [ay, am, ad] = anchorKey.split("-").map(Number);
     let auto = 0;
-    const endD = todayDone ? new Date(todayD.getFullYear(), todayD.getMonth(), todayD.getDate() + 1) : todayD;
+    const endD = calendarStartFor(budget.balance_settled_through, todayD);
     for (let day = new Date(ay, am - 1, ad); day < endD; day.setDate(day.getDate() + 1)) {
       auto += parseFloat(dailyHours[dateKey(day)] ?? recurringHours[day.getDay()] ?? "") || 0;
     }
@@ -1107,8 +1129,7 @@ const [budget, setBudget] = useState<Budget>({ take_home: 0, fixed_expenses: 0, 
       const dow = d.getDay();
       const weekKey = dateKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() - dow));
       const worked = weekRunning[weekKey] ?? offsets[weekKey] ?? 0;
-      // A finished shift today is already inside the "worked this week" total.
-      const hours = key === todayKeyNow && todayDone ? 0 : parseFloat(dailyHours[key] ?? recurringHours[dow] ?? "") || 0;
+      const hours = parseFloat(dailyHours[key] ?? recurringHours[dow] ?? "") || 0;
       const regPart = Math.min(hours, Math.max(0, OT_WEEKLY_THRESHOLD - worked));
       const otPart = hours - regPart;
       weekRunning[weekKey] = worked + hours;
@@ -1116,7 +1137,7 @@ const [budget, setBudget] = useState<Budget>({ take_home: 0, fixed_expenses: 0, 
       otByDay[key] = otPart;
     });
     return { split, otByDay };
-  }, [projectionDays, dailyHours, recurringHours, priorWeekEffective.reg, priorWeekEffective.weekStart, todayDone, closedWeekHours, selectedMonth, selectedYear]);
+  }, [projectionDays, dailyHours, recurringHours, priorWeekEffective.reg, priorWeekEffective.weekStart, closedWeekHours, selectedMonth, selectedYear]);
 
   const effectiveOtWage = parseFloat(otWageOverride) > 0 ? parseFloat(otWageOverride) : budget.hourly_wage * 1.5;
   const netHourlyWage = budget.hourly_wage > 0 ? budget.hourly_wage * (1 - taxRate / 100) : 0;
@@ -1136,6 +1157,7 @@ const [budget, setBudget] = useState<Budget>({ take_home: 0, fixed_expenses: 0, 
     recurringHours: {},
     extraFunds,
     extraExpenses,
+    settledThrough: (selectedYear === today.getFullYear() && selectedMonth === today.getMonth() + 1) ? (budget.balance_settled_through || null) : null,
   };
 
   function buildMoneyCalendarRows(allDays: Date[], startingBalance: number, billsMap: Record<string, { id: number; name: string; amount: number }[]> = billsByDate) {
@@ -1153,6 +1175,68 @@ const [budget, setBudget] = useState<Budget>({ take_home: 0, fixed_expenses: 0, 
     () => buildMoneyCalendarRows(calendarDays, calendarStartingBalance),
     [calendarDays, billsByDate, dailyHours, recurringHours, payHours, extraFunds, extraExpenses, netHourlyWage, netOtWage, calendarStartingBalance, budget.hourly_wage, budget.net_to_gross_ratio, budget.flat_deductions_prev, taxRate, earlyPayPreset, effectiveOtWage, priorWeekEffective.reg, priorWeekEffective.weekStart, closedWeekHours]
   );
+
+  // Auto-update the balance: each time a day finishes (its shift ends, or the
+  // date passes), that day's projected Anytime Pay and any Wednesday payout
+  // are added to the saved balance. The balance stays editable; typing a new
+  // number just replaces it. The update only goes through if nobody else
+  // (another device) settled first, so a day is never added twice.
+  const settlingRef = useRef(false);
+  useEffect(() => {
+    if (!walletSettingsLoaded || !isCalendarCurrentMonth || settlingRef.current) return;
+    const settled = budget.balance_settled_through || null;
+    if (settled && settled >= lastCompleteKeyNow) return;
+
+    const floor = new Date();
+    floor.setDate(floor.getDate() - 14);
+    let credit = 0;
+    // First run (or a very old stamp) just marks the day without adding
+    // anything, because the balance you typed already reflects "now".
+    if (settled && settled >= dateKey(floor)) {
+      credit = moneyCalendarResult.rows
+        .filter(r => r.key > settled && r.key <= lastCompleteKeyNow)
+        .reduce((sum, r) => sum + r.availableToday + r.releasedToday, 0);
+    }
+    const newBalance = round2((Number(budget.current_balance) || 0) + credit);
+
+    settlingRef.current = true;
+    (async () => {
+      try {
+        let q = supabase
+          .from("budget")
+          .update({ current_balance: newBalance, balance_settled_through: lastCompleteKeyNow })
+          .eq("id", 1);
+        q = settled ? q.eq("balance_settled_through", settled) : q.is("balance_settled_through", null);
+        const { data, error } = await q.select();
+        if (error) {
+          console.error("balance auto-update failed:", error);
+          return;
+        }
+        if (data && data.length > 0) {
+          setBudget(prev => ({ ...prev, current_balance: newBalance, balance_settled_through: lastCompleteKeyNow }));
+        } else {
+          const { data: fresh } = await supabase.from("budget").select("*").eq("id", 1).maybeSingle();
+          if (fresh) setBudget(prev => ({ ...prev, ...fresh }));
+        }
+      } finally {
+        settlingRef.current = false;
+      }
+    })();
+  }, [walletSettingsLoaded, isCalendarCurrentMonth, lastCompleteKeyNow, budget.balance_settled_through, budget.current_balance, moneyCalendarResult]);
+
+  // Typing a balance means "this is my real balance right now", so it also
+  // counts as settled through the latest finished day.
+  async function editBalance(val: number) {
+    const nextBudget = { ...budget, current_balance: val, balance_settled_through: lastCompleteKeyNow };
+    setBudget(nextBudget);
+    const { error } = await supabase.from("budget").upsert({ id: 1, ...nextBudget });
+    if (error) {
+      console.error("editBalance failed:", error);
+      setBudgetSaveError(error.message || "Save failed — see console for details.");
+    } else {
+      setBudgetSaveError("");
+    }
+  }
 
   const moneyCalendarWeekChunks = useMemo(() => {
     const rows = moneyCalendarResult.rows;
@@ -1249,6 +1333,18 @@ const [budget, setBudget] = useState<Budget>({ take_home: 0, fixed_expenses: 0, 
     if (updates.length > 0) setDebts(updatedDebts);
   }
 
+  // Move the saved balance up or down without touching the "settled through"
+  // day, so the daily Anytime Pay update isn't affected.
+  async function adjustBalance(delta: number) {
+    const next = round2((Number(budget.current_balance) || 0) + delta);
+    setBudget(prev => ({ ...prev, current_balance: next }));
+    const { error } = await supabase.from("budget").update({ current_balance: next }).eq("id", 1);
+    if (error) {
+      console.error("adjustBalance failed:", error);
+      setBudgetSaveError(error.message || "Save failed — see console for details.");
+    }
+  }
+
   async function togglePaid(bill: typeof monthBills[0]) {
     const newPaid = !bill.paid;
     if (bill.paymentId) {
@@ -1259,6 +1355,10 @@ const [budget, setBudget] = useState<Budget>({ take_home: 0, fixed_expenses: 0, 
       const { data } = await supabase.from("bill_payments").insert(newPayment).select().single();
       if (data) setPayments(prev => [...prev, data]);
     }
+
+    // Only a bill you mark paid comes off the balance (unmarking puts it back).
+    const amt = Number(bill.amount) || 0;
+    if (amt > 0) await adjustBalance(newPaid ? -amt : amt);
 
     if (newPaid) {
       setCelebration({ title: "BILL PAID!", subtitle: bill.name });
@@ -1901,7 +2001,7 @@ async function updateMonthBill(
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const rangeStart = isCalendarCurrentMonth
-    ? today
+    ? calendarStartFor(budget.balance_settled_through, today)
     : new Date(selectedYear, selectedMonth - 1, 1);
 
   // Find the first Wednesday at or after the visible range's start.
@@ -1987,10 +2087,10 @@ async function updateMonthBill(
                         className="form-input is-big"
                         placeholder="check your bank app, enter it here"
                         value={budget.current_balance || ""}
-                        onChange={v => updateBudget("current_balance", parseFloat(v) || 0)}
+                        onChange={v => editBalance(parseFloat(v) || 0)}
                       />
                       <div className="help-text">
-                        The calendar's running balance starts from this number. Update it whenever you check your real balance for the most accurate picture — it won't drift correct on its own. Syncs across devices now.
+                        The calendar's running balance starts from this number. It updates itself as each day ends, adding that day's Anytime Pay and any Wednesday payout. Bills and extra funds/expenses are still yours to enter. Type over it any time to match your bank. Syncs across devices.
                       </div>
                     </>
                   ) : (
