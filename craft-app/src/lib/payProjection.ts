@@ -48,6 +48,10 @@ export interface PayProjectionInputs {
   recurringHours: Record<number, HoursEntry>;
   extraFunds: Record<string, string>;
   extraExpenses: Record<string, string>;
+  /** Last day (YYYY-MM-DD) whose pay is already baked into the saved balance.
+   *  Days on or before it still run through the pay math (so the week's
+   *  numbers stay right) but add nothing to the running balance again. */
+  settledThrough?: string | null;
 }
 
 // Safe-to-spend settings shared by the Wallet card and "Can I afford this?".
@@ -320,13 +324,14 @@ export function buildMoneyCalendarRows(inputs: PayProjectionInputs, allDays: Dat
       pendingPayout = 0;
     }
 
-    runningBalance += availableToday + releasedToday + extraToday - extraExpenseToday - billsTotal;
+    const settled = !!inputs.settledThrough && key <= inputs.settledThrough;
+    runningBalance += (settled ? 0 : availableToday + releasedToday) + extraToday - extraExpenseToday - billsTotal;
     const heldInPool = Math.max(0, periodEarnedGross - periodWithdrawnGross);
 
     return {
       date: d, key, billsToday, billsTotal, regHoursToday, otHoursToday,
       hoursToday, earnedToday: fullEarnedToday, availableToday, releasedToday,
-      eligiblePct, heldInPool, extraToday, extraExpenseToday, balance: runningBalance,
+      eligiblePct, heldInPool, extraToday, extraExpenseToday, balance: runningBalance, settled,
       ceilingToday: maxWithdrawableGrossSoFar, withdrawnBeforeToday,
     };
   });
@@ -405,6 +410,7 @@ export async function loadPayProjectionData(): Promise<{
       flatDeductionsPrev: budget.flat_deductions_prev,
       taxRate, earlyPayPreset, priorWeekHours, closedWeekHours,
       dailyHours, recurringHours, extraFunds, extraExpenses,
+      settledThrough: budget.balance_settled_through || null,
     },
     bills: (billsRes.data ?? []) as ProjBill[],
     payments: (paymentsRes.data ?? []) as ProjPayment[],
