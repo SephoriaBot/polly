@@ -976,7 +976,13 @@ const [budget, setBudget] = useState<Budget>({ take_home: 0, fixed_expenses: 0, 
   }
 
   function setPriorWeekHoursValue(value: string) {
-    setPriorWeekHours({ weekStart: currentWeekStartKey(), reg: value, ot: "" });
+    // The box shows today's hours too once today's shift is done, but the
+    // calendar still counts today itself, so store the typed number without them.
+    const typed = parseFloat(value);
+    const stored = value === "" || isNaN(typed)
+      ? value
+      : String(Math.max(0, round2(typed - todayFoldedHours)));
+    setPriorWeekHours({ weekStart: currentWeekStartKey(), reg: stored, ot: "" });
     setPriorAnchor(typedAnchorKey());
   }
 
@@ -1030,6 +1036,16 @@ const [budget, setBudget] = useState<Budget>({ take_home: 0, fixed_expenses: 0, 
       ot: "",
     };
   })();
+
+  // Today's hours, once today's shift has ended. They show up in the "worked
+  // this week" box right away; the calendar math still counts them in today's
+  // own row, so this is display-only.
+  const todayFoldedHours = todayDone
+    ? parseFloat(dailyHours[todayKeyNow] ?? recurringHours[new Date().getDay()] ?? "") || 0
+    : 0;
+  const weekHoursShown = todayFoldedHours > 0
+    ? String(round2((parseFloat(priorWeekEffective.reg) || 0) + todayFoldedHours))
+    : priorWeekEffective.reg;
 
   const [closedWeekHours, setClosedWeekHours] = useState<{ weekStart: string; reg: string; ot: string }>({
     weekStart: "", reg: "", ot: "",
@@ -1969,16 +1985,16 @@ async function updateMonthBill(
                 {isCalendarCurrentMonth && new Date().getDay() !== 0 && (
                   <div className="info-card">
                     <div className="form-label">
-                      Hours already worked this week (Sun–yesterday)
+                      Hours worked this week so far
                     </div>
                     <div className="help-text">
-                      The calendar below only starts from today, so this covers the part it can't see. It adds each finished day from your day cards on its own. If it's off, type the right number and it keeps adding from there.
+                      This updates itself as soon as each day's shift is done, using the hours on that day's card. If it's off, type the right number and it keeps adding from there.
                     </div>
                     <div>
                       <div className="form-label">Hours worked</div>
                       <input
                         type="number" inputMode="decimal" step="0.5" className="form-input" placeholder="0"
-                        value={priorWeekEffective.reg}
+                        value={weekHoursShown}
                         onChange={e => setPriorWeekHoursValue(e.target.value)}
                       />
                       <div className="help-text">
