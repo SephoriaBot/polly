@@ -43,20 +43,16 @@ const POLLY_POPIN_MESSAGES_BY_PAGE: Partial<Record<string, string[]>> = {
     "One thing at a time.",
     "Look at you, staying on top of it.",
     "Small steps count too.",
-    "Don't forget anything!",
-    "The data doesn't lie.",
-    "Patterns are neat, huh?",
   ],
   wallet: [
     "Just peeking at the numbers.",
     "Looking good!",
-    "Every little bit adds up.",
     "Budgets are just plans with math.",
   ],
   habitat: [
     "The habitat critters say hi.",
-    "I love what you've done with the shelf.",
     "Don't forget your daily visit.",
+    "It looks like there's an open tournament!",
   ],
 };
 
