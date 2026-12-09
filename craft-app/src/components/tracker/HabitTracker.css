@@ -432,3 +432,78 @@
 .habit-color-option--honey {
   background: linear-gradient(135deg, #e6b877, #a8d8b0);
 }
+
+
+/* ---------- predict ---------- */
+
+.habit-card__checkin {
+  flex-wrap: wrap;
+}
+
+.habit-predict-toggle {
+  margin-left: auto;
+}
+
+.habit-predict-toggle.is-open {
+  background: #f3ebf8;
+  border-color: #c3a6d9;
+}
+
+.habit-predict {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px dashed #eee2cf;
+}
+
+.habit-predict__input-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.6rem;
+}
+
+.habit-predict__field {
+  flex: 1;
+}
+
+.habit-predict__save {
+  white-space: nowrap;
+}
+
+.habit-predict__note {
+  margin: 0;
+  color: #8a7a68;
+  font-size: 0.85rem;
+}
+
+.habit-predict__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.habit-predict__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 0.45rem 0.75rem;
+  background: #fff;
+  border: 1px solid #eee2cf;
+  border-radius: 12px;
+}
+
+.habit-predict__span {
+  color: #8a7a68;
+  font-size: 0.9rem;
+}
+
+.habit-predict__amount {
+  color: #5c4a3a;
+  font-weight: 600;
+  font-size: 1rem;
+}
