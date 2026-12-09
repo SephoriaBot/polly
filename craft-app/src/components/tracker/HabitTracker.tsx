@@ -15,6 +15,7 @@ interface Habit {
   target: HabitTarget;
   window_days: number;
   sort_order: number;
+  cost_per_time?: number | null;
   archived?: boolean;
   created_at?: string;
 }
@@ -74,6 +75,23 @@ function daysAgoISO(days: number) {
 function isGoodDay(habit: Habit, log: HabitLog) {
   return habit.target === 'increase' ? log.occurred : !log.occurred;
 }
+
+// ---------- cost helpers ----------
+
+const PREDICT_SPANS: { label: string; days: number }[] = [
+  { label: '1 week', days: 7 },
+  { label: '1 month', days: 30 },
+  { label: '3 months', days: 90 },
+  { label: '6 months', days: 182 },
+  { label: '1 year', days: 365 },
+  { label: '5 years', days: 1825 },
+];
+
+const money = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  maximumFractionDigits: 2,
+});
 
 // ---------- data hook ----------
 
@@ -201,6 +219,30 @@ export function useHabitTracker() {
     [habits]
   );
 
+  const setHabitCost = useCallback(
+    async (habitId: string, cost: number | null) => {
+      const prevHabits = habits;
+
+      setHabits((prev) =>
+        prev.map((habit) => (habit.id === habitId ? { ...habit, cost_per_time: cost } : habit))
+      );
+
+      const { error: updateError } = await supabase
+        .from('habits')
+        .update({ cost_per_time: cost })
+        .eq('id', habitId);
+
+      if (updateError) {
+        console.error('Set habit cost error:', updateError);
+        setHabits(prevHabits);
+        return false;
+      }
+
+      return true;
+    },
+    [habits]
+  );
+
   const checkIn = useCallback(
     async (habitId: string, occurred: boolean) => {
       const log_date = todayISO();
@@ -274,13 +316,24 @@ export function useHabitTracker() {
     return map;
   }, [habits, logs]);
 
-  return { habits, ratios, loading, error, addHabit, checkIn, deleteHabit, refresh: load };
+  return {
+    habits,
+    ratios,
+    loading,
+    error,
+    addHabit,
+    checkIn,
+    deleteHabit,
+    setHabitCost,
+    refresh: load,
+  };
 }
 
 // ---------- UI ----------
 
 export default function HabitTracker() {
-  const { habits, ratios, loading, error, addHabit, checkIn, deleteHabit } = useHabitTracker();
+  const { habits, ratios, loading, error, addHabit, checkIn, deleteHabit, setHabitCost } =
+    useHabitTracker();
   const [showAdd, setShowAdd] = useState(false);
 
   if (loading) {
@@ -337,6 +390,7 @@ export default function HabitTracker() {
                 todayOccurred={stat.todayOccurred}
                 onCheckIn={(occurred) => checkIn(habit.id, occurred)}
                 onDelete={() => deleteHabit(habit.id)}
+                onSetCost={(cost) => setHabitCost(habit.id, cost)}
               />
             );
           })}
@@ -498,6 +552,7 @@ function HabitCard({
   todayOccurred,
   onCheckIn,
   onDelete,
+  onSetCost,
 }: {
   habit: Habit;
   yesCount: number;
@@ -507,12 +562,14 @@ function HabitCard({
   todayOccurred: boolean;
   onCheckIn: (occurred: boolean) => void;
   onDelete: () => void;
+  onSetCost: (cost: number | null) => Promise<boolean>;
 }) {
   const colors = PALETTE[habit.color_key] ?? PALETTE.lavender;
   const finish = Math.max(1, habit.window_days || 1);
   const yesPct = Math.min(100, (yesCount / finish) * 100);
   const noPct = Math.min(100, (noCount / finish) * 100);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [showPredict, setShowPredict] = useState(false);
 
   // for an "increase" habit, answering Yes is the good choice;
   // for a "decrease" habit, answering No is the good choice
@@ -657,7 +714,122 @@ function HabitCard({
         >
           Yes
         </button>
+
+        <button
+          type="button"
+          className={`habit-btn habit-predict-toggle ${showPredict ? 'is-open' : ''}`}
+          aria-expanded={showPredict}
+          onClick={() => setShowPredict((prev) => !prev)}
+        >
+          Predict
+        </button>
       </div>
+
+      {showPredict && (
+        <PredictPanel
+          cost={habit.cost_per_time ?? null}
+          yesCount={yesCount}
+          noCount={noCount}
+          onSetCost={onSetCost}
+        />
+      )}
+    </div>
+  );
+}
+
+// ---------- predict panel ----------
+
+function PredictPanel({
+  cost,
+  yesCount,
+  noCount,
+  onSetCost,
+}: {
+  cost: number | null;
+  yesCount: number;
+  noCount: number;
+  onSetCost: (cost: number | null) => Promise<boolean>;
+}) {
+  const [draft, setDraft] = useState(cost !== null ? String(cost) : '');
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+
+  const loggedDays = yesCount + noCount;
+  const perDay = loggedDays > 0 ? yesCount / loggedDays : 0;
+
+  async function handleSave() {
+    setSaveError(null);
+
+    const trimmed = draft.trim();
+    const parsed = trimmed === '' ? null : Number(trimmed);
+
+    if (parsed !== null && (!Number.isFinite(parsed) || parsed < 0)) {
+      setSaveError('Enter a cost of 0 or more.');
+      return;
+    }
+
+    setSaving(true);
+    const ok = await onSetCost(parsed);
+    setSaving(false);
+
+    if (!ok) {
+      setSaveError('Could not save the cost. Try again.');
+    }
+  }
+
+  return (
+    <div className="habit-predict">
+      <div className="habit-predict__input-row">
+        <label className="habit-form-field habit-predict__field">
+          <span>Cost each time it happens</span>
+          <input
+            type="number"
+            inputMode="decimal"
+            min="0"
+            step="0.01"
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            placeholder="e.g. 6.50"
+          />
+        </label>
+
+        <button
+          type="button"
+          className="habit-form-save habit-predict__save"
+          onClick={handleSave}
+          disabled={saving}
+        >
+          {saving ? 'Saving…' : 'Save'}
+        </button>
+      </div>
+
+      {saveError && <div className="habit-add-form__error">{saveError}</div>}
+
+      {cost === null ? (
+        <p className="habit-predict__note">Enter a cost to see what this habit adds up to.</p>
+      ) : loggedDays === 0 ? (
+        <p className="habit-predict__note">
+          Check in for a few days first so there's a pace to predict from.
+        </p>
+      ) : (
+        <>
+          <p className="habit-predict__note">
+            It happened on {yesCount} of your last {loggedDays} check-ins, so at this pace this
+            habit costs:
+          </p>
+
+          <ul className="habit-predict__list">
+            {PREDICT_SPANS.map((span) => (
+              <li key={span.label} className="habit-predict__row">
+                <span className="habit-predict__span">{span.label}</span>
+                <span className="habit-predict__amount">
+                  {money.format(cost * perDay * span.days)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </div>
   );
 }
