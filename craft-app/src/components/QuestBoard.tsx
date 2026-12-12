@@ -56,6 +56,7 @@ export default function QuestBoard({ userId }: { userId: string }) {
       if (cancelled) return;
 
       const q = data?.[0];
+      const cosmetic = q?.cosmetics as unknown as { name: string } | { name: string }[] | null | undefined;
 
       const row: QuestRow | null = q
         ? {
@@ -64,7 +65,7 @@ export default function QuestBoard({ userId }: { userId: string }) {
             source_type: q.source_type,
             reward_type: q.reward_type,
             reward_cosmetic_id: q.reward_cosmetic_id,
-            reward_name: q.cosmetics?.name,
+            reward_name: Array.isArray(cosmetic) ? cosmetic[0]?.name : cosmetic?.name,
           }
         : null;
 

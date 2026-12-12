@@ -40,9 +40,9 @@ export default function ThemeToggle() {
         }}
       >
         {isDark ? (
-          <Icon name="icon-moon" size={14} color="var(--gold)" />
+          <Icon name="icon-moon" size={14} />
         ) : (
-          <Icon name="icon-flower" size={14} color="var(--gold-dark)" />
+          <Icon name="icon-flower" size={14} />
         )}
       </span>
     </button>

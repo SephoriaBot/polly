@@ -4,11 +4,11 @@ import Icon from './Icon';
 interface EmptyStateProps {
   image: string;
   message: string;
-  size?: int;
+  size?: number;
   subMessage?: string;
 }
 
-export default function EmptyState({ image, message, subMessage }: EmptyStateProps) {
+export default function EmptyState({ image, message, size = 80, subMessage }: EmptyStateProps) {
   return (
     <div style={{
       display: 'flex',
@@ -17,7 +17,7 @@ export default function EmptyState({ image, message, subMessage }: EmptyStatePro
       textAlign: 'center',
       padding: '2rem 1rem',
     }}>
-      <img   src={image}   alt=""   style={{     width: '80px',     height: 'auto',     marginBottom: '1rem',     display: 'block',   }} />
+      <img   src={image}   alt=""   style={{     width: `${size}px`,     height: 'auto',     marginBottom: '1rem',     display: 'block',   }} />
       <p style={{
         fontFamily: 'var(--font-heading)',
         fontSize: '1.1rem',
