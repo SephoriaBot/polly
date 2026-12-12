@@ -156,7 +156,7 @@ export default function ChoreCleaningPlan({
         throw new Error('AI returned an empty cleaning plan');
       }
 
-      const newSteps: PlanStep[] = stepTexts.map((text, index) => ({
+      const newSteps: PlanStep[] = stepTexts.map((text: string, index: number) => ({
         id: `${choreId}-${Date.now()}-${index}`,
         text,
         done: false,
@@ -234,7 +234,7 @@ export default function ChoreCleaningPlan({
 
           <div className="drawer-foot">
             <button className="link-btn" onClick={runGeneration} disabled={generating}>
-              <Icon name="icon-refresh" size={12} />
+              <Icon name="icon-recur" size={12} />
               {generating ? 'Regenerating…' : 'Regenerate plan'}
             </button>
           </div>
