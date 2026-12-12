@@ -1524,6 +1524,45 @@ async function updateMonthBill(
     if (error) console.error("deleteGoal failed:", error);
   }
 
+  // Plan tab "Set it aside": pay down debts, fill savings goals, and log the
+  // total as today's extra expense so the projection (and "safe to set
+  // aside") drops by what was just moved.
+  async function applyPlanAllocation(
+    debtPayments: { id: number; amount: number }[],
+    goalDeposits: { id: number; amount: number }[],
+  ) {
+    let total = 0;
+
+    for (const pay of debtPayments) {
+      const debt = debts.find(d => d.id === pay.id);
+      if (!debt) continue;
+      const amount = Math.min(pay.amount, Number(debt.balance) || 0);
+      if (amount <= 0) continue;
+      total += amount;
+      const newBalance = round2(Math.max(0, Number(debt.balance) - amount));
+      if (newBalance <= 0.005) await markDebtPaid(debt.id, debt.name);
+      else await updateDebt(debt.id, "balance", newBalance);
+    }
+
+    for (const dep of goalDeposits) {
+      const goal = goals.find(g => g.id === dep.id);
+      if (!goal) continue;
+      const amount = Math.min(dep.amount, goal.target - goal.saved);
+      if (amount <= 0) continue;
+      total += amount;
+      await updateGoal(goal.id, { saved: round2(goal.saved + amount) });
+    }
+
+    if (total > 0) {
+      const todayKey = isoDate(new Date());
+      setExtraExpenses(prev => ({
+        ...prev,
+        [todayKey]: String(round2((parseFloat(prev[todayKey]) || 0) + total)),
+      }));
+    }
+    if (debtPayments.length > 0) notifyGrowth();
+  }
+
   async function addBill() {
     const isWeekly = newBill.recurring && newBill.frequency_unit === "week";
     if (!newBill.name || !newBill.amount) return;
@@ -2666,7 +2705,14 @@ async function updateMonthBill(
           </>
         )}
 
-        {view === "plan" && <PlanTab />}
+        {view === "plan" && (
+          <PlanTab
+            debts={debts}
+            goals={goals}
+            debtStrategy={debtStrategy}
+            onSetAside={applyPlanAllocation}
+          />
+        )}
 
         {view === "debts" && (
           <>
