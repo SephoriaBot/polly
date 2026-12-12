@@ -71,7 +71,7 @@ export function PollyCompanionProvider({ children }: { children: ReactNode }) {
       // Two FK hints needed below (headwear + outfit) since both columns
       // reference cosmetics — without the !constraint hint the embed is
       // ambiguous and Supabase rejects the query.
-      const { data, error } = await supabase
+      const { data: rawData, error } = await supabase
         .from('polly_companion')
         .select(
           'species, equipped_headwear_id, equipped_outfit_id, ' +
@@ -79,6 +79,15 @@ export function PollyCompanionProvider({ children }: { children: ReactNode }) {
           'outfit_cosmetic:cosmetics!polly_companion_equipped_outfit_id_fkey(id, asset_key)'
         )
         .maybeSingle();
+
+      // The select string above is built with +, so Supabase can't infer its
+      // type; describe the row by hand.
+      type CosmeticEmbed = { id: string; asset_key: string };
+      const data = rawData as unknown as {
+        species: string | null;
+        headwear_cosmetic: CosmeticEmbed | CosmeticEmbed[] | null;
+        outfit_cosmetic: CosmeticEmbed | CosmeticEmbed[] | null;
+      } | null;
 
       if (cancelled) return;
 
