@@ -221,7 +221,7 @@ export default function CreatureHabitat() {
                   )}
                   <div>
                     <div className="detail-title">
-                      <Icon name={STAGE_LABEL[selected.stage].icon} size={16} /> {STAGE_LABEL[selected.stage].text} · {SPECIES_LABELS[selected.species]}
+                      {STAGE_LABEL[selected.stage].text} · {SPECIES_LABELS[selected.species]}
                     </div>
                     <div className="help-text">
                       hatched {new Date(selected.hatchedAt).toLocaleDateString()}
