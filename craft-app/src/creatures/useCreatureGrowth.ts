@@ -203,7 +203,7 @@ const [claimingFirstCreature, setClaimingFirstCreature] = useState(false);
   // Logs + surfaces a Supabase error for a labeled write. Returns true if
   // there WAS an error (so callers can `if (reportError(...)) return/continue;`
   // to bail instead of proceeding as if the write succeeded).
-  const reportError = useCallback((label: string, error: { message?: string } | null) => {
+  const reportError = useCallback((label: string, error: { message?: string } | null): error is { message?: string } => {
     if (!error) return false;
     console.error(`[useCreatureGrowth] ${label} failed:`, error);
     setGrowthError(`${label} failed: ${error.message || "unknown error"}`);
@@ -522,7 +522,7 @@ const [claimingFirstCreature, setClaimingFirstCreature] = useState(false);
   // never call this. Rewards scale with how tough the opponent was (see
   // BATTLE_REWARDS in battle.ts).
   const awardBattleWin = useCallback(
-    async (entryId: number, opponentStage: "teen" | "final") => {
+    async (entryId: number, opponentStage: EvolutionStage) => {
       const reward = BATTLE_REWARDS[opponentStage];
 
       const { data: row } = await supabase

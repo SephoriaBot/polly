@@ -409,7 +409,6 @@ export default function CreatureBreeder() {
               <Icon
                 name="icon-recur"
                 size={22}
-                color="var(--pink-dark)"
                 style={refreshing ? { animation: "breederRefreshSpin 0.8s linear infinite" } : undefined}
               />
             </button>
@@ -427,7 +426,6 @@ export default function CreatureBreeder() {
               <Icon
                 name="sparkles-cluster"
                 size={32}
-                color="var(--pink-dark)"
                 style={{ animation: "breederSavingPulse 1s ease-in-out infinite" }}
               />
             </div>
@@ -448,7 +446,7 @@ export default function CreatureBreeder() {
               />
             ) : (
               <div className="state-orb is-plain">
-                <Icon name="sparkles-cluster" size={40} color="var(--pink-dark)" />
+                <Icon name="sparkles-cluster" size={40} />
               </div>
             )}
 
