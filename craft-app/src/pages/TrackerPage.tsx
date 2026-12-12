@@ -213,7 +213,7 @@ export default function TrackerPage({
               className="btn-primary"
               onClick={() => setActiveType('habits')}
             >
-              <Icon name="icon-check" size={16} />
+              <Icon name="clipboard-check" size={16} />
               Habits
             </button>
 
@@ -292,7 +292,7 @@ export default function TrackerPage({
               className="btn-secondary"
               onClick={() => setActiveType('habits')}
             >
-              <Icon name="icon-check" size={16} />
+              <Icon name="clipboard-check" size={16} />
               Habits
             </button>
 
