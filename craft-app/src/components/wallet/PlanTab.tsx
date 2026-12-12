@@ -4,6 +4,9 @@ import {
   buildMoneyCalendarRows,
   dateKey,
   loadPayProjectionData,
+  type PayProjectionInputs,
+  type ProjBill,
+  type ProjPayment,
   SAFE_TO_SPEND_BUFFER,
   SAFE_TO_SPEND_LOOKAHEAD_DAYS,
 } from '../../lib/payProjection';
@@ -62,7 +65,18 @@ export interface PlanPayment {
   amount: number;
 }
 
+// The Money Calendar's own numbers, handed over by the Wallet page so this
+// tab projects exactly what the calendar does (overtime split, hours already
+// worked this week, unsaved edits and all).
+export interface PlanLive {
+  inputs: PayProjectionInputs;
+  bills: ProjBill[];
+  payments: ProjPayment[];
+  currentBalance: number;
+}
+
 interface PlanTabProps {
+  live?: PlanLive;
   debts: PlanDebt[];
   goals: PlanGoal[];
   debtStrategy: 'snowball' | 'avalanche';
@@ -172,15 +186,14 @@ function Line({
     <div className={`plan-line${bold ? ' is-bold' : ''}${muted ? ' is-muted' : ''}`}>
       <span>{label}</span>
       <span>
-        {sign === '-' ? '−' : sign === '+' ? '+' : ''}
+        {sign === '-' || (!sign && value < 0) ? '−' : sign === '+' ? '+' : ''}
         {fmt(Math.abs(value))}
-        {!sign && value < 0 ? ` (${fmt(value)})` : ''}
       </span>
     </div>
   );
 }
 
-export default function PlanTab({ debts, goals, debtStrategy, onSetAside }: PlanTabProps) {
+export default function PlanTab({ live, debts, goals, debtStrategy, onSetAside }: PlanTabProps) {
   const [data, setData] = useState<Loaded | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -212,7 +225,8 @@ export default function PlanTab({ debts, goals, debtStrategy, onSetAside }: Plan
   }
 
   const plan = useMemo(() => {
-    if (!data) return null;
+    const src = live ?? data;
+    if (!src) return null;
 
     const today = startOfDay(new Date());
     const todayKey = dateKey(today);
@@ -228,15 +242,15 @@ export default function PlanTab({ debts, goals, debtStrategy, onSetAside }: Plan
     // have to come out of your balance, so take them off the starting point.
     const wideDays: Date[] = [];
     for (let d = new Date(monthStart); d < today; d = addDays(d, 1)) wideDays.push(new Date(d));
-    const pastMap = buildBillsByDate(data.bills, data.payments, [...wideDays, ...days]);
+    const pastMap = buildBillsByDate(src.bills, src.payments, [...wideDays, ...days]);
     const overdueBills = Object.entries(pastMap)
       .filter(([key]) => key < todayKey && key >= dateKey(monthStart))
       .flatMap(([key, list]) => list.map(b => ({ ...b, key })));
     const overdueTotal = overdueBills.reduce((s, b) => s + b.amount, 0);
 
-    const billsMap = buildBillsByDate(data.bills, data.payments, days);
-    const startBalance = data.currentBalance - overdueTotal;
-    const { rows } = buildMoneyCalendarRows(data.inputs, days, startBalance, billsMap);
+    const billsMap = buildBillsByDate(src.bills, src.payments, days);
+    const startBalance = src.currentBalance - overdueTotal;
+    const { rows } = buildMoneyCalendarRows(src.inputs, days, startBalance, billsMap);
 
     const monthEndKey = dateKey(monthEnd);
     const monthRows = rows.filter(r => r.key <= monthEndKey);
@@ -247,7 +261,7 @@ export default function PlanTab({ debts, goals, debtStrategy, onSetAside }: Plan
     const lookRows = rows.slice(0, SAFE_TO_SPEND_LOOKAHEAD_DAYS + 1);
     const low = lookRows.reduce((m, r) => (r.balance < m.balance ? r : m), lookRows[0]);
 
-    const inHand = data.currentBalance - overdueTotal;
+    const inHand = src.currentBalance - overdueTotal;
     const weekSafeRaw = Math.min(low.balance, inHand) - SAFE_TO_SPEND_BUFFER;
 
     const payIn = monthRows.reduce((s, r) => s + incomeOf(r), 0);
@@ -259,10 +273,10 @@ export default function PlanTab({ debts, goals, debtStrategy, onSetAside }: Plan
     const lowPoint = Math.min(low.balance, inHand);
 
     // Paid vs still-to-pay bills this month, for the progress bar.
-    const paidThisMonth = data.payments
+    const paidThisMonth = src.payments
       .filter(p => p.paid && p.month === today.getMonth() + 1 && p.year === today.getFullYear())
       .reduce((s, p) => {
-        const bill = data.bills.find(b => b.id === p.bill_id);
+        const bill = src.bills.find(b => b.id === p.bill_id);
         return s + (p.amount ?? bill?.amount ?? 0);
       }, 0);
     const stillToPay = billsOut + overdueTotal;
@@ -322,9 +336,9 @@ export default function PlanTab({ debts, goals, debtStrategy, onSetAside }: Plan
       weeks,
       upcomingBills,
     };
-  }, [data]);
+  }, [data, live]);
 
-  if (loading && !data) {
+  if (loading && !data && !live) {
     return (
       <div className="card">
         <div className="card-body">
@@ -407,11 +421,15 @@ export default function PlanTab({ debts, goals, debtStrategy, onSetAside }: Plan
       );
       writeRecord(weekKey, { planned: wholeSafe, debt: debtTotal, save: goalTotal });
       setRecords(readRecords());
-      // Give the calendar's saved expense a moment to land, then refresh.
-      setTimeout(async () => {
-        await load();
+      if (live) {
         setBusy(false);
-      }, 1600);
+      } else {
+        // Give the calendar's saved expense a moment to land, then refresh.
+        setTimeout(async () => {
+          await load();
+          setBusy(false);
+        }, 1600);
+      }
     } catch (e) {
       console.error('Set aside failed:', e);
       setError('Could not set that aside. Nothing was changed; try again.');
@@ -571,7 +589,7 @@ export default function PlanTab({ debts, goals, debtStrategy, onSetAside }: Plan
 
           {showMath && (
             <div className="subsection">
-              <Line label="Money in hand now" value={data!.currentBalance} />
+              <Line label="Money in hand now" value={(live ?? data)!.currentBalance} />
               {plan.overdueTotal > 0 && <Line label="Overdue bills" value={plan.overdueTotal} sign="-" />}
               <Line
                 label={`Lowest point coming (${shortDate(plan.low.date)})`}

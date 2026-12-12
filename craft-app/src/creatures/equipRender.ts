@@ -236,7 +236,7 @@ export function resolveEquipRender({ species, hatId, expression }: EquipRenderIn
  */
 export async function resolveEquipRenderSafe(
   input: EquipRenderInput,
-  checkExists: (path: string) => Promise<boolean>
+  _checkExists: (path: string) => Promise<boolean>
 ): Promise<EquipRenderResult> {
   const best = resolveEquipRender(input);
   if (!best.isFallback || !best.imagePath) return best;

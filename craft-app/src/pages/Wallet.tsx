@@ -1104,7 +1104,7 @@ const [budget, setBudget] = useState<Budget>({ take_home: 0, fixed_expenses: 0, 
   // the first 40 hours (counting any hours already worked before the calendar
   // starts) are regular and everything after is OT. `split` is the reg/OT shape
   // the shared pay projection expects; `otByDay` drives the on-screen OT notes.
-  const payHours = useMemo(() => {
+  const computePayHours = (projectionDays: Date[], viewingCurrentMonth: boolean) => {
     const split: Record<string, { reg: string; ot: string }> = {};
     const otByDay: Record<string, number> = {};
     const weekRunning: Record<string, number> = {};
@@ -1118,7 +1118,6 @@ const [budget, setBudget] = useState<Budget>({ take_home: 0, fixed_expenses: 0, 
     // "hours before this calendar starts" card in any other month. Counting
     // both would double count (and a stale saved entry from the other card
     // can push a day into OT that isn't).
-    const viewingCurrentMonth = selectedYear === today.getFullYear() && selectedMonth === today.getMonth() + 1;
     addOffset(viewingCurrentMonth ? priorWeekEffective : closedWeekHours);
     projectionDays.forEach(d => {
       const key = dateKey(d);
@@ -1133,7 +1132,12 @@ const [budget, setBudget] = useState<Budget>({ take_home: 0, fixed_expenses: 0, 
       otByDay[key] = otPart;
     });
     return { split, otByDay };
-  }, [projectionDays, dailyHours, recurringHours, priorWeekEffective.reg, priorWeekEffective.weekStart, closedWeekHours, selectedMonth, selectedYear]);
+  };
+
+  const payHours = useMemo(
+    () => computePayHours(projectionDays, selectedYear === today.getFullYear() && selectedMonth === today.getMonth() + 1),
+    [projectionDays, dailyHours, recurringHours, priorWeekEffective.reg, priorWeekEffective.weekStart, closedWeekHours, selectedMonth, selectedYear]
+  );
 
   const effectiveOtWage = parseFloat(otWageOverride) > 0 ? parseFloat(otWageOverride) : budget.hourly_wage * 1.5;
   const netHourlyWage = budget.hourly_wage > 0 ? budget.hourly_wage * (1 - taxRate / 100) : 0;
@@ -1155,6 +1159,28 @@ const [budget, setBudget] = useState<Budget>({ take_home: 0, fixed_expenses: 0, 
     extraExpenses,
     settledThrough: (selectedYear === today.getFullYear() && selectedMonth === today.getMonth() + 1) ? (budget.balance_settled_through || null) : null,
   };
+
+  // The Plan tab always looks at the current month and the next ~7 weeks, no
+  // matter which month the calendar is showing, so give it its own hours split
+  // built the same way (40 regular hours a week, the rest overtime).
+  const planLive = (() => {
+    const now = new Date();
+    const todayD = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const days: Date[] = [];
+    for (let d = calendarStartFor(budget.balance_settled_through, todayD), i = 0; i < SAFE_TO_SPEND_LOOKAHEAD_DAYS + 40; i++) {
+      days.push(new Date(d.getFullYear(), d.getMonth(), d.getDate() + i));
+    }
+    return {
+      inputs: {
+        ...payInputs,
+        dailyHours: computePayHours(days, true).split,
+        settledThrough: budget.balance_settled_through || null,
+      },
+      bills,
+      payments,
+      currentBalance: budget.current_balance || 0,
+    };
+  })();
 
   function buildMoneyCalendarRows(allDays: Date[], startingBalance: number, billsMap: Record<string, { id: number; name: string; amount: number }[]> = billsByDate) {
     return buildMoneyCalendarRowsShared(payInputs, allDays, startingBalance, billsMap);
@@ -2671,6 +2697,7 @@ async function updateMonthBill(
 
         {view === "plan" && (
           <PlanTab
+            live={planLive}
             debts={debts}
             goals={goals}
             debtStrategy={debtStrategy}

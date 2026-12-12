@@ -6,15 +6,13 @@ import Goals from '../components/planner/Goals';
 import TrackerPage from './TrackerPage';
 import DayPlanner from '../components/planner/DayPlanner';
 import EmptyState from '../components/EmptyState';
-import checklistImg from '../assets/illustrations/checklist.png';
 import hamsterAmImg from '../assets/illustrations/hamster-am.png';
 import hamsterAfternoonImg from '../assets/illustrations/hamster-afternoon.png';
 import hamsterPmImg from '../assets/illustrations/hamster-pm.png';
 import hamsterAnytimeImg from '../assets/illustrations/hamster-anytime.png';
 import emptyPlanner from '../assets/icons/empty-planner.png';
-import Icon, { type IconName } from '../components/Icon';
+import Icon from '../components/Icon';
 import PageTabs, { type PageTab } from '../components/PageTabs';
-import { useTheme } from '../context/ThemeContext';
 import CheckMark from '../components/CheckMark';
 import { triggerActionEvent } from '../lib/questSystem';
 import { useToast } from '../hooks/useToast';
@@ -103,16 +101,6 @@ const PLANNER_TABS: PageTab<'tasks' | 'appointments' | 'chores' | 'events' | 'go
   { key: 'trackers', label: 'Trackers', icon: 'icon-trackers' },
 ];
 
-function StitchDivider() {
-  return (
-    <div className="stitch-divider">
-      <span className="line" />
-      <span className="mark" />
-      <span className="line" />
-    </div>
-  );
-}
-
 function todayISO() {
   const now = new Date();
   const year = now.getFullYear();
@@ -123,9 +111,8 @@ function todayISO() {
 }
 
 export default function DailyPlanner({ initialTab }: { initialTab?: 'tasks' | 'appointments' | 'chores' | 'events' | 'goals' | 'trackers' | 'dayplan' } = {}) {
-  const { theme } = useTheme();
   const [tasks, setTasks] = useState<DailyTask[]>([]);
-  const [templates, setTemplates] = useState<DailyTaskTemplate[]>([]);
+  const [, setTemplates] = useState<DailyTaskTemplate[]>([]);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [loading, setLoading] = useState(true);
   const [newTask, setNewTask] = useState('');

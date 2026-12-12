@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { upsertTrackerLog, getTrackerLog, deleteTrackerLog } from '../../lib/trackerApi';
+import { upsertTrackerLog, getTrackerLog } from '../../lib/trackerApi';
 import type { SleepValue } from '../../types/tracker';
 
 interface Props {
@@ -36,18 +36,6 @@ export default function SleepLogForm({ date, onSaved }: Props) {
     }
   }
 
-async function handleDelete() {
-  if (!confirm('Delete this sleep entry?')) return;
-  setSaving(true);
-  try {
-    await deleteTrackerLog('sleep', date);
-    setHoursInput('7');
-    setQuality(3);
-    onSaved?.();
-  } finally {
-    setSaving(false);
-  }
-}
 
 
   return (

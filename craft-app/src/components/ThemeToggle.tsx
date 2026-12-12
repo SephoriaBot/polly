@@ -1,5 +1,5 @@
 import { useTheme } from '../context/ThemeContext';
-import Icon, { type IconName } from './Icon';
+import Icon from './Icon';
 
 export default function ThemeToggle() {
   const { theme, toggleTheme } = useTheme();

@@ -11,7 +11,6 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useToast } from '../../hooks/useToast';
 import Icon from '../Icon';
-import { useTheme } from '../../context/ThemeContext';
 import { useCreatureGrowth } from '../../creatures/CreatureGrowthContext';
 import CheckMark from '../CheckMark';
 import { triggerActionEvent } from '../../lib/questSystem';
@@ -143,7 +142,6 @@ async function generateSubsteps(goalTitle: string, stepLabel: string, stepCount:
 }
 
 export default function Goals() {
-  const { theme } = useTheme();
   const { showToast } = useToast();
   const { notifyGrowth } = useCreatureGrowth();
   const [goals, setGoals] = useState<GoalRow[]>([]);

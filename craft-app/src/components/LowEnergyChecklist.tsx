@@ -226,7 +226,7 @@ export default function LowEnergyChecklist({
 }: {
   onNavigate?: (page: string) => void;
 }) {
-  const [basics, setBasics] = useState<BasicsState>(loadBasics);
+  const [basics] = useState<BasicsState>(loadBasics);
   const [priorityTasks, setPriorityTasks] =
     useState<PriorityTask[] | null>(null);
   const [dopamine, setDopamine] =
@@ -276,13 +276,6 @@ export default function LowEnergyChecklist({
       .from('daily_tasks')
       .update({ done: newDone })
       .eq('id', task.id);
-  }
-
-  function toggleBasic(key: 'ate' | 'water' | 'reset') {
-    setBasics(prev => ({
-      ...prev,
-      [key]: !prev[key],
-    }));
   }
 
   function toggleDopamine(id: string) {

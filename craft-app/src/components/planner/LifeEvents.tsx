@@ -15,7 +15,6 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useToast } from '../../hooks/useToast';
 import Icon from '../Icon';
-import { useTheme } from '../../context/ThemeContext';
 import { LIFE_EVENT_TEMPLATES, type LifeEventTemplate } from '../../lib/lifeEventTemplates';
 import { requestChecklist } from '../../lib/aiChecklist';
 import { useCreatureGrowth } from '../../creatures/CreatureGrowthContext';
@@ -105,7 +104,6 @@ async function generateLifeEventItems(template: LifeEventTemplate, eventDate: st
 }
 
 export default function LifeEvents() {
-  const { theme } = useTheme();
   const { showToast } = useToast();
   const { notifyGrowth } = useCreatureGrowth();
   const [events, setEvents] = useState<LifeEventRow[]>([]);

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useCreatureGrowth } from "./CreatureGrowthContext";
 import { allBabiesFor, imageForForm, SPECIES_LABELS, SPECIES } from "./creatures";
 import type { Species, EvolutionStage } from "./creatures";
-import Icon, { type IconName } from "../components/Icon";
+import Icon from "../components/Icon";
 import CreatureStatTraining from "./CreatureStatTraining";
 import EmptyState from '../components/EmptyState';
 import emptyHabitat from '../assets/icons/empty-habitat.png';

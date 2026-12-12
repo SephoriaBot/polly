@@ -254,7 +254,7 @@ function CompanionGate({ children }: { children: ReactNode }) {
    ========================================================= */
 
 export default function App() {
-  const { session, user, loading, signOut } = useAuth();
+  const { session, loading, signOut } = useAuth();
 
   const [page, setPage] = useState<Page>(
     () => (loadSavedPage(VALID_PAGES) as Page | null) ?? 'dashboard',
