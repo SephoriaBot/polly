@@ -73,7 +73,7 @@ const ZODIAC_SIGNS = [
   "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces",
 ];
 
-export const ZODIAC_ICON_BY_SIGN: Record<string, IconName> = {
+export const ZODIAC_ICON_BY_SIGN: Record<string, string> = {
   Aries: "aries",
   Taurus: "taurus",
   Gemini: "gemini",
