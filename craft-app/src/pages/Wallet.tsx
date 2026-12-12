@@ -1,10 +1,9 @@
 import { useState, useMemo, useEffect, useRef } from "react";
 import type { CSSProperties } from "react";
 import { supabase } from '../lib/supabase';
-import Icon from '../components/Icon';
+import Icon, { type IconName } from '../components/Icon';
 import PageTabs, { type PageTab } from '../components/PageTabs';
 import PlanTab from '../components/wallet/PlanTab';
-import { useTheme } from '../context/ThemeContext';
 import { Polly } from '../lib';
 import emptyWallet from '../assets/icons/empty-wallet.png';
 import EmptyState from '../components/EmptyState';
@@ -284,20 +283,6 @@ function frequencyLabel(unit: "month" | "week" | undefined, interval: number | u
 // Early-pay presets + the eligiblePercent math now live in lib/payProjection.ts
 // (shared with lib/money.ts so "Can I afford this?" matches this page).
 
-const PERIOD_MULTIPLIERS: Record<string, number> = {
-  weekly: 52 / 12,
-  biweekly: 26 / 12,
-  semimonthly: 2,
-  monthly: 1,
-};
-
-const PERIOD_LABELS: Record<string, string> = {
-  weekly: "Weekly",
-  biweekly: "Every 2 Weeks",
-  semimonthly: "Twice a Month",
-  monthly: "Monthly",
-};
-
 function EditableCell({ value, onChange, type = "number", style, className, placeholder }: { value: string | number; onChange: (v: string) => void; type?: string; style?: CSSProperties; className?: string; placeholder?: string }) {
   const [draft, setDraft] = useState(String(value));
   const draftRef = useRef(draft);
@@ -343,7 +328,6 @@ function EditableCell({ value, onChange, type = "number", style, className, plac
 }
 
 export default function Wallet({ initialView }: { initialView?: 'home' | 'calendar' | 'bills' | 'debts' } = {}) {
-  const { theme } = useTheme();
   const { notifyGrowth } = useCreatureGrowth();
   const [debts, setDebts] = useState<Debt[]>([]);
   const [debtStrategy, setDebtStrategy] =
@@ -403,12 +387,6 @@ const [budget, setBudget] = useState<Budget>({ take_home: 0, fixed_expenses: 0, 
   }
 
 
-  const [calcRegWage, setCalcRegWage] = useState("");
-  const [calcOtWage, setCalcOtWage] = useState("");
-  const [calcRegHours, setCalcRegHours] = useState("");
-  const [calcOtHours, setCalcOtHours] = useState("");
-  const [calcPeriod, setCalcPeriod] = useState<"weekly" | "biweekly" | "semimonthly" | "monthly">("biweekly");
-  const [budgetSavedMsg, setBudgetSavedMsg] = useState(false);
   const [budgetSaveError, setBudgetSaveError] = useState("");
 
   const today = new Date();
@@ -626,14 +604,16 @@ const [budget, setBudget] = useState<Budget>({ take_home: 0, fixed_expenses: 0, 
     ensurePaymentsExist();
   }, [bills, availableMonths]);
 
-  const { months, extraDebtPayment, totalMins } = useMemo(
+  const { months, extraDebtPayment } = useMemo(
   () =>
     runDebtPlan(
       debts,
       budget.take_home,
       budget.fixed_expenses,
       debtStrategy
-    ));
+    ),
+    [debts, budget.take_home, budget.fixed_expenses, debtStrategy]
+  );
 
     const activeDebts = useMemo(
     () => debts.filter(d => !d.deferred).sort((a, b) =>
@@ -1326,14 +1306,6 @@ const [budget, setBudget] = useState<Budget>({ take_home: 0, fixed_expenses: 0, 
   const paidTotal = monthBills.filter(b => b.paid).reduce((s, b) => s + b.amount, 0);
   const unpaidTotal = monthBills.filter(b => !b.paid).reduce((s, b) => s + b.amount, 0);
 
-  const calcRegWageNum = parseFloat(calcRegWage) || 0;
-  const calcOtWageNum = parseFloat(calcOtWage) || 0;
-  const calcRegHoursNum = parseFloat(calcRegHours) || 0;
-  const calcOtHoursNum = parseFloat(calcOtHours) || 0;
-  const calcHasInput = calcRegWageNum > 0 && calcRegHoursNum > 0;
-  const calcGrossPerPeriod = calcRegWageNum * calcRegHoursNum + calcOtWageNum * calcOtHoursNum;
-  const calcEstMonthlyTakeHome = calcGrossPerPeriod * PERIOD_MULTIPLIERS[calcPeriod];
-
   async function processMonthlyMinimums(debtList: Debt[]) {
     const now = new Date();
     const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
@@ -1463,14 +1435,6 @@ async function updateMonthBill(
   }
 }
 
-
-  async function saveBudgetCalc() {
-    if (!calcHasInput) return;
-    await updateBudget("hourly_wage", calcRegWageNum);
-    await updateBudget("take_home", calcEstMonthlyTakeHome);
-    setBudgetSavedMsg(true);
-    setTimeout(() => setBudgetSavedMsg(false), 2000);
-  }
 
   async function addGoal() {
     const name = newGoalName.trim();
