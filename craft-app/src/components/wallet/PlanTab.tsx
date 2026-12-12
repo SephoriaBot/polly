@@ -37,6 +37,43 @@ const SPLITS: SplitPreset[] = [
 ];
 
 const LS_SPLIT = 'polly.plan.split';
+const LS_SETASIDE = 'polly.plan.setaside';
+
+export interface PlanDebt {
+  id: number;
+  name: string;
+  balance: number;
+  apr: number;
+  min_payment: number;
+  deferred: boolean;
+  paid_off?: boolean;
+}
+
+export interface PlanGoal {
+  id: number;
+  name: string;
+  target: number;
+  saved: number;
+  position: number;
+}
+
+export interface PlanPayment {
+  id: number;
+  amount: number;
+}
+
+interface PlanTabProps {
+  debts: PlanDebt[];
+  goals: PlanGoal[];
+  debtStrategy: 'snowball' | 'avalanche';
+  onSetAside: (debtPayments: PlanPayment[], goalDeposits: PlanPayment[]) => Promise<void>;
+}
+
+interface WeekRecord {
+  planned: number;
+  debt: number;
+  save: number;
+}
 
 function readLS(key: string): string | null {
   try {
@@ -51,6 +88,46 @@ function writeLS(key: string, value: string) {
   } catch {
     /* storage can be unavailable; the setting just won't persist */
   }
+}
+
+function readRecords(): Record<string, WeekRecord> {
+  try {
+    const raw = readLS(LS_SETASIDE);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeRecord(weekKey: string, add: WeekRecord) {
+  const all = readRecords();
+  const prev = all[weekKey] ?? { planned: 0, debt: 0, save: 0 };
+  all[weekKey] = {
+    planned: Math.max(prev.planned, add.planned),
+    debt: prev.debt + add.debt,
+    save: prev.save + add.save,
+  };
+  const keys = Object.keys(all).sort().slice(-8);
+  const trimmed: Record<string, WeekRecord> = {};
+  keys.forEach(k => { trimmed[k] = all[k]; });
+  writeLS(LS_SETASIDE, JSON.stringify(trimmed));
+}
+
+// Months left to pay a debt off at its minimum payment (Infinity if the
+// minimum doesn't even cover interest).
+function monthsToPayoff(balance: number, apr: number, payment: number) {
+  if (balance <= 0) return 0;
+  if (payment <= 0) return Infinity;
+  const r = apr / 100 / 12;
+  if (r === 0) return balance / payment;
+  if (payment <= r * balance) return Infinity;
+  return -Math.log(1 - (r * balance) / payment) / Math.log(1 + r);
+}
+
+function soonerLabel(months: number) {
+  if (!isFinite(months) || months < 0.25) return '';
+  if (months < 2) return `about ${Math.max(1, Math.round(months * 4.33))} weeks sooner`;
+  return `about ${Math.round(months)} months sooner`;
 }
 
 function fmt(n: number) {
@@ -103,12 +180,14 @@ function Line({
   );
 }
 
-export default function PlanTab() {
+export default function PlanTab({ debts, goals, debtStrategy, onSetAside }: PlanTabProps) {
   const [data, setData] = useState<Loaded | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [showMath, setShowMath] = useState(false);
   const [splitId, setSplitId] = useState<string>(() => readLS(LS_SPLIT) || 'balanced');
+  const [busy, setBusy] = useState(false);
+  const [records, setRecords] = useState<Record<string, WeekRecord>>(() => readRecords());
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -273,6 +352,73 @@ export default function PlanTab() {
   const monthTier = tierFor(plan.monthLanding);
   const thisWeek = plan.weeks[0];
 
+  // ---- Turn the split into real money moves ----
+  const weekKey = dateKey(addDays(plan.today, -plan.today.getDay()));
+  const lastWeekKey = dateKey(addDays(plan.today, -plan.today.getDay() - 7));
+  const thisRecord = records[weekKey];
+  const lastRecord = records[lastWeekKey];
+
+  const wholeSafe = Math.floor(weekSafe);
+  const debtShare = Math.round(wholeSafe * split.debt);
+  const saveShare = Math.round(wholeSafe * split.save);
+  const funShare = wholeSafe - debtShare - saveShare;
+
+  const orderedDebts = debts
+    .filter(d => !d.deferred && !d.paid_off && Number(d.balance) > 0)
+    .sort((a, b) => (debtStrategy === 'avalanche' ? b.apr - a.apr : a.balance - b.balance));
+  const openGoals = [...goals]
+    .sort((a, b) => a.position - b.position)
+    .filter(g => g.target > 0 && g.saved < g.target);
+
+  let debtLeft = debtShare;
+  const debtMoves: { debt: PlanDebt; amount: number }[] = [];
+  for (const d of orderedDebts) {
+    if (debtLeft <= 0) break;
+    const pay = Math.min(debtLeft, Number(d.balance));
+    if (pay > 0.005) {
+      debtMoves.push({ debt: d, amount: pay });
+      debtLeft -= pay;
+    }
+  }
+
+  // Anything the debt side can't use rolls over to savings goals.
+  let saveLeft = saveShare + debtLeft;
+  const goalMoves: { goal: PlanGoal; amount: number }[] = [];
+  for (const g of openGoals) {
+    if (saveLeft <= 0) break;
+    const dep = Math.min(saveLeft, g.target - g.saved);
+    if (dep > 0.005) {
+      goalMoves.push({ goal: g, amount: dep });
+      saveLeft -= dep;
+    }
+  }
+  const unassigned = Math.max(0, saveLeft);
+  const debtTotal = debtMoves.reduce((s2, m) => s2 + m.amount, 0);
+  const goalTotal = goalMoves.reduce((s2, m) => s2 + m.amount, 0);
+  const canSetAside = debtTotal + goalTotal >= 1;
+
+  async function setAside() {
+    if (busy || !canSetAside) return;
+    setBusy(true);
+    try {
+      await onSetAside(
+        debtMoves.map(m => ({ id: m.debt.id, amount: m.amount })),
+        goalMoves.map(m => ({ id: m.goal.id, amount: m.amount })),
+      );
+      writeRecord(weekKey, { planned: wholeSafe, debt: debtTotal, save: goalTotal });
+      setRecords(readRecords());
+      // Give the calendar's saved expense a moment to land, then refresh.
+      setTimeout(async () => {
+        await load();
+        setBusy(false);
+      }, 1600);
+    } catch (e) {
+      console.error('Set aside failed:', e);
+      setError('Could not set that aside. Nothing was changed; try again.');
+      setBusy(false);
+    }
+  }
+
   return (
     <>
       {/* ---------- THIS WEEK ---------- */}
@@ -307,9 +453,9 @@ export default function PlanTab() {
               </div>
               <div className="split-grid">
                 {[
-                  { name: 'Debt', amount: weekSafe * split.debt, pct: split.debt },
-                  { name: 'Fun', amount: weekSafe * split.fun, pct: split.fun },
-                  { name: 'Savings', amount: weekSafe * split.save, pct: split.save },
+                  { name: 'Debt', amount: debtTotal, pct: split.debt },
+                  { name: 'Fun', amount: funShare, pct: split.fun },
+                  { name: 'Savings', amount: goalTotal, pct: split.save },
                 ].map(b => (
                   <div key={b.name} className="split-tile">
                     <div className="split-amount">{fmt(b.amount)}</div>
@@ -319,12 +465,99 @@ export default function PlanTab() {
                   </div>
                 ))}
               </div>
+
+              <div className="subsection">
+                <div className="form-label">Where it goes</div>
+
+                {debtMoves.map((m, i) => {
+                  const after = Number(m.debt.balance) - m.amount;
+                  const sooner = soonerLabel(
+                    monthsToPayoff(Number(m.debt.balance), m.debt.apr, m.debt.min_payment) -
+                      monthsToPayoff(after, m.debt.apr, m.debt.min_payment),
+                  );
+                  return (
+                    <div key={`d-${m.debt.id}`} className="subsection">
+                      <div className="mini-line">
+                        <span>{i === 0 ? 'Debt: ' : 'Then: '}{m.debt.name}</span>
+                        <span>{fmt(m.amount)}</span>
+                      </div>
+                      <div className="help-text">
+                        {fmt(Number(m.debt.balance))} → {fmt(after)}
+                        {sooner ? ` · ${sooner} at your minimum payments` : ''}
+                        {after <= 0.005 ? ' · paid off!' : ''}
+                      </div>
+                    </div>
+                  );
+                })}
+                {debtMoves.length === 0 && debtShare > 0 && (
+                  <div className="help-text">No active debts to pay, so the debt share moves to savings.</div>
+                )}
+
+                {goalMoves.map(m => {
+                  const before = Math.min(100, Math.round((m.goal.saved / m.goal.target) * 100));
+                  const afterPct = Math.min(100, Math.round(((m.goal.saved + m.amount) / m.goal.target) * 100));
+                  return (
+                    <div key={`g-${m.goal.id}`} className="subsection">
+                      <div className="mini-line">
+                        <span>Savings: {m.goal.name}</span>
+                        <span>{fmt(m.amount)}</span>
+                      </div>
+                      <div className="progress is-thick">
+                        <div className="progress-fill is-green" style={{ width: `${afterPct}%` }} />
+                      </div>
+                      <div className="help-text">
+                        {fmt(m.goal.saved)} → {fmt(m.goal.saved + m.amount)} of {fmt(m.goal.target)} · {before}% → {afterPct}%
+                        {afterPct >= 100 ? ' · goal reached!' : ''}
+                      </div>
+                    </div>
+                  );
+                })}
+                {goalMoves.length === 0 && saveShare + debtLeft > 0 && (
+                  <div className="help-text">No open savings goals. Add one on the Home tab to give your savings a job.</div>
+                )}
+                {unassigned >= 1 && goalMoves.length > 0 && (
+                  <div className="help-text">{fmt(unassigned)} has nowhere to go yet, so it stays in your balance.</div>
+                )}
+
+                <div className="mini-line">
+                  <span>Fun money, yours to spend</span>
+                  <span>{fmt(funShare)}</span>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                className="btn btn-primary btn-sm is-spaced"
+                onClick={setAside}
+                disabled={busy || !canSetAside}
+              >
+                {busy ? 'Setting aside…' : `Set aside ${fmt(debtTotal + goalTotal)}`}
+              </button>
+              <div className="help-text">
+                This updates your debt and savings goal balances and logs the money as spent today, so next time
+                “safe to set aside” shrinks by what you already moved.
+              </div>
             </>
           )}
 
           {short > 0 && (
             <div className="help-text is-danger is-bold">
               Nothing is safe to set aside right now. Pay the bills coming up first, then check back.
+            </div>
+          )}
+
+          {(thisRecord || lastRecord) && (
+            <div className="subsection">
+              {thisRecord && (
+                <div className="help-text">
+                  Set aside so far this week: {fmt(thisRecord.debt)} to debt, {fmt(thisRecord.save)} to savings.
+                </div>
+              )}
+              {lastRecord && (
+                <div className="help-text">
+                  Last week: {fmt(lastRecord.debt + lastRecord.save)} set aside of the {fmt(lastRecord.planned)} that was safe.
+                </div>
+              )}
             </div>
           )}
 
