@@ -167,7 +167,7 @@ export default function Chores() {
     return (
       <div key={chore.id}>
         <div
-          className={`row-item is-clickable${isOpen ? ' is-open' : ''}`}
+          className={`row-item is-clickable${isOpen ? ' is-open' : ''}${isDue ? ' is-due' : ''}`}
           onClick={() => toggleOpen(chore.id)}
         >
           <div className={`panel-icon${isDue ? ' is-due' : ''}`}>
