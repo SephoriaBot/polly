@@ -1,7 +1,7 @@
 // TodaySnapshot.tsx
 // Tier 1, Step 1 (part 2) + item 4: makes Dashboard pull live from the
 // sections that used to be isolated from each other — Planner (tasks,
-// interval-based chores, appointments), Wallet (bills), and Goals — so
+// interval-based chores, appointments) and Wallet (bills, balance, shifts) — so
 // "Today" actually answers "what matters right now" instead of just
 // holding a manually-typed focus list. Each row is read-only and
 // tap-through only; editing still happens on the source page.
@@ -12,10 +12,11 @@
 // this month's override from `bill_payments` when one exists (recurring
 // bills only) — matching Wallet's own effectiveDueDay logic, so this card
 // never shows an out-of-date due day for a bill you've adjusted this month.
-// Goals reads goal_steps joined to goals, filtered to top-level
-// (parent_step_id null), incomplete steps on non-archived goals, and
-// surfaces the earliest incomplete step on the oldest active goal —
-// mirrors the "next unchecked step" logic without needing a second round trip.
+// The balance card shows the saved Money Calendar balance plus the next
+// upcoming shift and what the Money Calendar projects it will pay (Anytime
+// Pay for that day). All of that comes from lib/walletSettle.ts, the same
+// code Wallet uses. Loading the card also settles any finished days into the
+// balance, so it stays current even if you never open Wallet.
 
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
@@ -26,6 +27,7 @@ import { listCustomTrackers } from '../lib/trackerApi';
 import { TRACKER_CONFIG } from '../data/trackerConfig';
 import { useAuth } from '../context/AuthContext';
 import { ensureTodaysRecurringTasks } from '../lib/dailyTasks';
+import { getBalanceCardData, timeToMin } from '../lib/walletSettle';
 
 interface SnapshotRow {
   key: string;
@@ -36,14 +38,6 @@ interface SnapshotRow {
   tab?: string;
   empty?: boolean;
   count?: number; // items still needing action; drives the pulsing badge
-}
-
-interface GoalStepJoinRow {
-  id: string;
-  goal_id: string;
-  label: string;
-  step_order: number;
-  goals: { title: string; created_at: string } | null;
 }
 
 function todayISO(): string {
@@ -60,6 +54,45 @@ function daysAgoISO(days: number): string {
   const d = new Date();
   d.setDate(d.getDate() - days);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+// ---- Balance + next shift ------------------------------------------------
+
+// "6 PM" or "4:30 AM" from an HH:MM string.
+function fmtClock(t: string): string {
+  const mins = timeToMin(t);
+  if (mins === null) return '';
+  const h24 = Math.floor(mins / 60) % 24;
+  const m = mins % 60;
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+  return `${h12}${m ? ':' + String(m).padStart(2, '0') : ''} ${h24 < 12 ? 'AM' : 'PM'}`;
+}
+
+function fmtMoney(n: number): string {
+  const abs = Math.abs(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return `${n < 0 ? '-' : ''}$${abs}`;
+}
+
+function dayWord(offset: number, d: Date): string {
+  if (offset === 0) return 'Today';
+  if (offset === 1) return 'Tomorrow';
+  return d.toLocaleDateString(undefined, { weekday: 'short' });
+}
+
+async function buildBalanceRow(): Promise<SnapshotRow> {
+  const base = { key: 'balance', icon: 'piggy-bank' as SnapshotRow['icon'], page: 'wallet', tab: 'calendar' };
+  const data = await getBalanceCardData();
+  if (!data) return { ...base, label: 'Money Calendar', detail: 'Tap to open' };
+
+  const label = `${fmtMoney(data.balance)} balance`;
+  const n = data.next;
+  if (!n) return { ...base, label, detail: 'No upcoming shifts' };
+
+  const incomeText = n.income !== null && n.income > 0 ? ` · ~${fmtMoney(n.income)}` : '';
+  const detail = n.onNow
+    ? `On shift until ${fmtClock(n.end)}${incomeText}`
+    : `Next: ${dayWord(n.dayOffset, n.day)} ${fmtClock(n.start)}–${fmtClock(n.end)}${incomeText}`;
+  return { ...base, label, detail };
 }
 
 export default function TodaySnapshot({ onNavigate }: { onNavigate?: (page: string, tab?: string) => void }) {
@@ -82,27 +115,21 @@ export default function TodaySnapshot({ onNavigate }: { onNavigate?: (page: stri
       await ensureTodaysRecurringTasks().catch(err => console.error('ensureTodaysRecurringTasks failed', err));
       if (cancelled) return;
 
-      const [choresRes, dueChoresRes, apptRes, unpaidBills, recentLogsRes, customTrackers, goalStepsRes] = await Promise.all([
+      const [choresRes, dueChoresRes, apptRes, unpaidBills, recentLogsRes, customTrackers] = await Promise.all([
         supabase.from('daily_tasks').select('id,label,done').eq('task_date', today).eq('done', false).order('created_at'),
         supabase.from('chores').select('id,name,interval_days,last_done_at,icon,created_at'),
         supabase.from('appointments').select('id,title,date_time').order('date_time'),
         getUnpaidBillsThisMonth(),
         supabase.from('tracker_logs').select('type,log_date').gte('log_date', daysAgoISO(30)),
         listCustomTrackers().catch(() => []),
-        supabase.from('goal_steps')
-          .select('id, goal_id, label, step_order, goals!inner(title, created_at, archived)')
-          .is('parent_step_id', null)
-          .eq('done', false)
-          .eq('goals.archived', false)
-          .order('step_order'),
       ]);
 
       if (cancelled) return;
 
       // If a core query failed, keep what's on screen instead of claiming
       // everything is finished.
-      if (choresRes.error || dueChoresRes.error || apptRes.error || recentLogsRes.error || goalStepsRes.error) {
-        console.error('TodaySnapshot load failed', choresRes.error, dueChoresRes.error, apptRes.error, recentLogsRes.error, goalStepsRes.error);
+      if (choresRes.error || dueChoresRes.error || apptRes.error || recentLogsRes.error) {
+        console.error('TodaySnapshot load failed', choresRes.error, dueChoresRes.error, apptRes.error, recentLogsRes.error);
         return;
       }
 
@@ -140,20 +167,12 @@ export default function TodaySnapshot({ onNavigate }: { onNavigate?: (page: stri
       const trackerLabel = (type: string): string =>
         TRACKER_CONFIG[type]?.label ?? customTrackers.find((c: any) => c.id === type)?.label ?? type;
 
-      // Collapse to one row per goal (earliest step_order per goal_id), then
-      // take the goal with the oldest created_at — the same "oldest active
-      // goal, earliest unfinished step" rule used elsewhere.
-      const goalStepRows = (goalStepsRes.data ?? []) as unknown as GoalStepJoinRow[];
-      const earliestStepPerGoal = new Map<string, GoalStepJoinRow>();
-      for (const row of goalStepRows) {
-        const existing = earliestStepPerGoal.get(row.goal_id);
-        if (!existing || row.step_order < existing.step_order) {
-          earliestStepPerGoal.set(row.goal_id, row);
-        }
-      }
-      const nextGoalStep = Array.from(earliestStepPerGoal.values())
-        .filter(r => r.goals)
-        .sort((a, b) => (a.goals!.created_at).localeCompare(b.goals!.created_at))[0] ?? null;
+      // Balance + next shift. A failure here shouldn't blank the other cards.
+      const balanceRow: SnapshotRow = await buildBalanceRow().catch(err => {
+        console.error('TodaySnapshot balance row failed', err);
+        return { key: 'balance', icon: 'piggy-bank', label: 'Money Calendar', detail: 'Tap to open', page: 'wallet', tab: 'calendar' } as SnapshotRow;
+      });
+      if (cancelled) return;
 
       const next: SnapshotRow[] = [
         tasks.length > 0
@@ -172,9 +191,7 @@ export default function TodaySnapshot({ onNavigate }: { onNavigate?: (page: stri
           ? { key: 'money', icon: 'money-bag', label: `${nextBill.name} due ${nextBill.due_day ? `on the ${nextBill.due_day}${daySuffix(nextBill.due_day)}` : 'soon'}`, detail: nextBill.amount != null ? `$${Number(nextBill.amount).toFixed(2)}` : '', page: 'wallet', tab: 'bills', count: billsNeedingAttention }
           : { key: 'money', icon: 'money-bag', label: 'No bills waiting', detail: 'Nothing due this month', page: 'wallet', tab: 'bills', empty: true },
 
-        nextGoalStep
-          ? { key: 'goals', icon: 'trophy', label: nextGoalStep.label, detail: `Next on: ${nextGoalStep.goals!.title}`, page: 'dailyplanner', tab: 'goals' }
-          : { key: 'goals', icon: 'trophy', label: 'No goal steps waiting', detail: 'Set a goal or all caught up', page: 'dailyplanner', tab: 'goals', empty: true },
+        balanceRow,
       ];
 
       if (activeTypes.length > 0) {

@@ -22,6 +22,20 @@ import {
   type PayProjectionInputs,
   SAFE_TO_SPEND_LOOKAHEAD_DAYS,
 } from "../lib/payProjection";
+import {
+  round2,
+  joinHours,
+  timeToMin,
+  minToTime,
+  shiftHours,
+  shiftEndsAt,
+  calendarStartFor,
+  effectivePriorWeek,
+  computePayHoursSplit,
+  splitWeekForPay,
+  settleBalance,
+  type Shift,
+} from "../lib/walletSettle";
 
 // Fires a quest event for the signed-in user (no-op if signed out).
 async function fireQuestEvent(eventKey: string) {
@@ -107,13 +121,6 @@ interface SavingsGoal {
 const DEBT_CATEGORIES = ["Credit Card", "Loan", "Medical", "Student", "Auto", "Personal", "Other"];
 const MONTH_NAMES = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 
-// Shift times replace typed hours. Paid hours = shift length minus an unpaid
-// break. An end at or before the start means an overnight shift.
-const UNPAID_BREAK_MIN = 30;
-const MAX_SHIFT_MIN = 16 * 60;
-
-type Shift = { start: string; end: string };
-
 // One-tap fixes for a day's shift. Each chip moves the shift's end time, so
 // "left an hour early" is one tap. "Off" clears the day's shift.
 const SHIFT_CHIPS: { id: "off" | "minus1" | "minus30" | "plus30" | "plus1"; label: string; delta: number }[] = [
@@ -123,84 +130,6 @@ const SHIFT_CHIPS: { id: "off" | "minus1" | "minus30" | "plus30" | "plus1"; labe
   { id: "plus30", label: "End +30m", delta: 30 },
   { id: "plus1", label: "End +1h", delta: 60 },
 ];
-
-function timeToMin(t?: string | null): number | null {
-  const m = /^(\d{1,2}):(\d{2})/.exec(t || "");
-  if (!m) return null;
-  return Number(m[1]) * 60 + Number(m[2]);
-}
-
-function minToTime(n: number): string {
-  const m = ((n % 1440) + 1440) % 1440;
-  return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
-}
-
-// Paid hours for a shift ("" until both times are filled in).
-function shiftHours(sh?: Shift | null): string {
-  if (!sh) return "";
-  const a = timeToMin(sh.start);
-  const b = timeToMin(sh.end);
-  if (a === null || b === null) return "";
-  let len = b - a;
-  if (len <= 0) len += 1440;
-  // A "shift" over 16h is almost always a half-typed time (start edited past
-  // the end), so it counts as nothing instead of inflating the week's hours.
-  if (len > MAX_SHIFT_MIN) return "";
-  return String(round2(Math.max(0, len - UNPAID_BREAK_MIN) / 60));
-}
-
-// The moment a day's shift ends (the next morning for an overnight shift).
-function shiftEndsAt(dayKey: string, sh?: Shift | null): Date | null {
-  if (!sh) return null;
-  const a = timeToMin(sh.start);
-  const b = timeToMin(sh.end);
-  if (a === null || b === null) return null;
-  const [y, m, d] = dayKey.split("-").map(Number);
-  const end = new Date(y, m - 1, d, 0, 0, 0);
-  end.setMinutes(b);
-  if (b <= a) end.setDate(end.getDate() + 1);
-  if (shiftHours(sh) === "") return null;
-  return end;
-}
-
-// First day the current month's calendar shows. Normally today; if some past
-// days haven't been added to the balance yet (app was closed), it starts at
-// the first of those so their pay gets counted. Never goes back over 14 days.
-function calendarStartFor(settledThrough: string | null | undefined, todayD: Date): Date {
-  if (!settledThrough) return todayD;
-  const [y, m, d] = settledThrough.split("-").map(Number);
-  if (!y || !m || !d) return todayD;
-  const next = new Date(y, m - 1, d + 1);
-  const floor = new Date(todayD.getFullYear(), todayD.getMonth(), todayD.getDate() - 14);
-  if (next >= todayD) return todayD;
-  return next < floor ? floor : next;
-}
-
-// Hours past this many in a Sunday–Saturday week are paid at the OT wage.
-// You only log total hours per day; the reg/OT split is worked out for you.
-const OT_WEEKLY_THRESHOLD = 40;
-
-function round2(n: number) {
-  return Math.round(n * 100) / 100;
-}
-
-// Older saves stored regular and OT hours separately. Merge them into one
-// total ("" stays "" so a blank day still counts as an explicit zero).
-function joinHours(reg?: string | null, ot?: string | null): string {
-  const r = parseFloat(reg || "");
-  const o = parseFloat(ot || "");
-  if (isNaN(r) && isNaN(o)) return "";
-  return String(round2((r || 0) + (o || 0)));
-}
-
-// The shared pay projection still wants reg and OT hours for a week, so a
-// single "hours worked" total is split at the weekly OT threshold.
-function splitWeekForPay(w: { weekStart: string; reg: string; ot: string }) {
-  const total = (parseFloat(w.reg) || 0) + (parseFloat(w.ot) || 0);
-  if (total <= 0) return { weekStart: w.weekStart, reg: "", ot: "" };
-  const reg = Math.min(total, OT_WEEKLY_THRESHOLD);
-  return { weekStart: w.weekStart, reg: String(round2(reg)), ot: String(round2(total - reg)) };
-}
 
 function runDebtPlan(
   debts: Debt[],
@@ -992,30 +921,14 @@ const [budget, setBudget] = useState<Budget>({ take_home: 0, fixed_expenses: 0, 
     return dateKey(y);
   })();
 
-  const priorWeekEffective = (() => {
-    const now = new Date();
-    const todayD = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const sundayD = new Date(todayD.getFullYear(), todayD.getMonth(), todayD.getDate() - todayD.getDay());
-    const sundayKey = dateKey(sundayD);
-    const sameWeek = priorWeekHours.weekStart === sundayKey;
-    const base = sameWeek ? parseFloat(priorWeekHours.reg) || 0 : 0;
-    let anchorKey = sameWeek && priorAnchor ? priorAnchor : sundayKey;
-    if (anchorKey < sundayKey) anchorKey = sundayKey;
-    const [ay, am, ad] = anchorKey.split("-").map(Number);
-    let auto = 0;
-    const endD = calendarStartFor(budget.balance_settled_through, todayD);
-    for (let day = new Date(ay, am - 1, ad); day < endD; day.setDate(day.getDate() + 1)) {
-      auto += parseFloat(dailyHours[dateKey(day)] ?? recurringHours[day.getDay()] ?? "") || 0;
-    }
-    const raw = sameWeek ? priorWeekHours.reg : "";
-    const total = round2(base + auto);
-    return {
-      weekStart: sundayKey,
-      // Show exactly what was typed until a finished day gets added on top.
-      reg: auto === 0 ? raw : String(total),
-      ot: "",
-    };
-  })();
+  const priorWeekEffective = effectivePriorWeek({
+    now: new Date(),
+    priorWeekHours,
+    priorAnchor,
+    settledThrough: budget.balance_settled_through,
+    dailyHours,
+    recurringHours,
+  });
 
   // Today's hours, once today's shift has ended. They show up in the "worked
   // this week" box right away; the calendar math still counts them in today's
@@ -1104,35 +1017,13 @@ const [budget, setBudget] = useState<Budget>({ take_home: 0, fixed_expenses: 0, 
   // the first 40 hours (counting any hours already worked before the calendar
   // starts) are regular and everything after is OT. `split` is the reg/OT shape
   // the shared pay projection expects; `otByDay` drives the on-screen OT notes.
-  const computePayHours = (projectionDays: Date[], viewingCurrentMonth: boolean) => {
-    const split: Record<string, { reg: string; ot: string }> = {};
-    const otByDay: Record<string, number> = {};
-    const weekRunning: Record<string, number> = {};
-    const offsets: Record<string, number> = {};
-    const addOffset = (w: { weekStart: string; reg: string; ot: string }) => {
-      const total = (parseFloat(w.reg) || 0) + (parseFloat(w.ot) || 0);
-      if (w.weekStart && total > 0) offsets[w.weekStart] = (offsets[w.weekStart] || 0) + total;
-    };
-    // Hours worked before the calendar's first day come from exactly one box:
-    // the "already worked this week" card in the current month, or the
-    // "hours before this calendar starts" card in any other month. Counting
-    // both would double count (and a stale saved entry from the other card
-    // can push a day into OT that isn't).
-    addOffset(viewingCurrentMonth ? priorWeekEffective : closedWeekHours);
-    projectionDays.forEach(d => {
-      const key = dateKey(d);
-      const dow = d.getDay();
-      const weekKey = dateKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() - dow));
-      const worked = weekRunning[weekKey] ?? offsets[weekKey] ?? 0;
-      const hours = parseFloat(dailyHours[key] ?? recurringHours[dow] ?? "") || 0;
-      const regPart = Math.min(hours, Math.max(0, OT_WEEKLY_THRESHOLD - worked));
-      const otPart = hours - regPart;
-      weekRunning[weekKey] = worked + hours;
-      split[key] = { reg: String(round2(regPart)), ot: String(round2(otPart)) };
-      otByDay[key] = otPart;
+  const computePayHours = (projectionDays: Date[], viewingCurrentMonth: boolean) =>
+    computePayHoursSplit({
+      days: projectionDays,
+      dailyHours,
+      recurringHours,
+      offsetWeek: viewingCurrentMonth ? priorWeekEffective : closedWeekHours,
     });
-    return { split, otByDay };
-  };
 
   const payHours = useMemo(
     () => computePayHours(projectionDays, selectedYear === today.getFullYear() && selectedMonth === today.getMonth() + 1),
@@ -1205,46 +1096,24 @@ const [budget, setBudget] = useState<Budget>({ take_home: 0, fixed_expenses: 0, 
   // (another device) settled first, so a day is never added twice.
   const settlingRef = useRef(false);
   useEffect(() => {
-    if (!walletSettingsLoaded || !isCalendarCurrentMonth || settlingRef.current) return;
+    if (!walletSettingsLoaded || settlingRef.current) return;
     const settled = budget.balance_settled_through || null;
     if (settled && settled >= lastCompleteKeyNow) return;
-
-    const floor = new Date();
-    floor.setDate(floor.getDate() - 14);
-    let credit = 0;
-    // First run (or a very old stamp) just marks the day without adding
-    // anything, because the balance you typed already reflects "now".
-    if (settled && settled >= dateKey(floor)) {
-      credit = moneyCalendarResult.rows
-        .filter(r => r.key > settled && r.key <= lastCompleteKeyNow)
-        .reduce((sum, r) => sum + r.availableToday + r.releasedToday, 0);
-    }
-    const newBalance = round2((Number(budget.current_balance) || 0) + credit);
-
-    settlingRef.current = true;
-    (async () => {
+    // The shared settle reads saved data, so wait a beat for any edits that
+    // are still waiting to save (hours, shift times) to land first.
+    const t = setTimeout(async () => {
+      settlingRef.current = true;
       try {
-        let q = supabase
-          .from("budget")
-          .update({ current_balance: newBalance, balance_settled_through: lastCompleteKeyNow })
-          .eq("id", 1);
-        q = settled ? q.eq("balance_settled_through", settled) : q.is("balance_settled_through", null);
-        const { data, error } = await q.select();
-        if (error) {
-          console.error("balance auto-update failed:", error);
-          return;
-        }
-        if (data && data.length > 0) {
-          setBudget(prev => ({ ...prev, current_balance: newBalance, balance_settled_through: lastCompleteKeyNow }));
-        } else {
-          const { data: fresh } = await supabase.from("budget").select("*").eq("id", 1).maybeSingle();
-          if (fresh) setBudget(prev => ({ ...prev, ...fresh }));
+        const res = await settleBalance();
+        if (res) {
+          setBudget(prev => ({ ...prev, current_balance: res.currentBalance, balance_settled_through: res.settledThrough }));
         }
       } finally {
         settlingRef.current = false;
       }
-    })();
-  }, [walletSettingsLoaded, isCalendarCurrentMonth, lastCompleteKeyNow, budget.balance_settled_through, budget.current_balance, moneyCalendarResult]);
+    }, 1500);
+    return () => clearTimeout(t);
+  }, [walletSettingsLoaded, lastCompleteKeyNow, budget.balance_settled_through]);
 
   // Typing a balance means "this is my real balance right now", so it also
   // counts as settled through the latest finished day.
