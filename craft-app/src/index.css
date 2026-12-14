@@ -2386,3 +2386,16 @@ body {
   .incubator-tab__egg-icon { animation: none !important; }
 }
 
+
+.row-item.is-due {
+  background: #FCEAF0;
+  border-color: #E39CB4;
+}
+
+.row-item.is-due:hover {
+  background: #F8DFE8;
+}
+
+.row-item.is-due.is-open {
+  background: #F8DFE8;
+}
