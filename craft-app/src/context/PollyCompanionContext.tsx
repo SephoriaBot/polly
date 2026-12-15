@@ -129,12 +129,16 @@ export function PollyCompanionProvider({ children }: { children: ReactNode }) {
     if (error) console.error('Failed to save Polly companion choice:', error);
   }
 
+  
   async function setEquippedHeadwear(cosmeticId: string | null): Promise<{ error: string | null }> {
     if (!user) return { error: 'Not signed in' };
 
     const { data, error } = await supabase
       .from('polly_companion')
-      .update({ equipped_headwear_id: cosmeticId })
+      .update({
+        equipped_headwear_id: cosmeticId,
+        equipped_outfit_id: null,
+      })
       .eq('user_id', user.id)
       .select('cosmetics:cosmetics!polly_companion_equipped_headwear_id_fkey(id, asset_key)')
       .maybeSingle();
@@ -145,16 +149,24 @@ export function PollyCompanionProvider({ children }: { children: ReactNode }) {
     }
 
     const cosmetic = Array.isArray(data?.cosmetics) ? data?.cosmetics[0] : data?.cosmetics;
+
     setEquippedHeadwearState(cosmetic ? { id: cosmetic.id, assetKey: cosmetic.asset_key } : null);
+    setEquippedOutfitState(null);
+
     return { error: null };
   }
 
+
+  
   async function setEquippedOutfit(cosmeticId: string | null): Promise<{ error: string | null }> {
     if (!user) return { error: 'Not signed in' };
 
     const { data, error } = await supabase
       .from('polly_companion')
-      .update({ equipped_outfit_id: cosmeticId })
+      .update({
+        equipped_outfit_id: cosmeticId,
+        equipped_headwear_id: null,
+      })
       .eq('user_id', user.id)
       .select('cosmetics:cosmetics!polly_companion_equipped_outfit_id_fkey(id, asset_key)')
       .maybeSingle();
@@ -165,27 +177,13 @@ export function PollyCompanionProvider({ children }: { children: ReactNode }) {
     }
 
     const cosmetic = Array.isArray(data?.cosmetics) ? data?.cosmetics[0] : data?.cosmetics;
+
     setEquippedOutfitState(cosmetic ? { id: cosmetic.id, assetKey: cosmetic.asset_key } : null);
+    setEquippedHeadwearState(null);
+
     return { error: null };
   }
 
-  return (
-    <PollyCompanionContext.Provider
-      value={{
-        species,
-        loaded,
-        needsChoice,
-        chooseSpecies,
-        equippedHeadwear,
-        setEquippedHeadwear,
-        equippedOutfit,
-        setEquippedOutfit,
-      }}
-    >
-      {children}
-    </PollyCompanionContext.Provider>
-  );
-}
 
 export function usePollyCompanion() {
   const ctx = useContext(PollyCompanionContext);
