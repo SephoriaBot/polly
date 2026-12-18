@@ -159,3 +159,64 @@
 .cyc-swatch.is-luteal {
   background: color-mix(in srgb, var(--pink) 22%, transparent);
 }
+
+.cyc-mood {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 2px dashed var(--pink);
+}
+
+.cyc-mood-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.cyc-mood-heads-up {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--blush);
+  border: 2px solid var(--pink-dark);
+  font-size: 0.9rem;
+}
+
+.cyc-mood-rows {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.cyc-mood-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.85rem;
+}
+
+.cyc-mood-row.is-rough .cyc-mood-name {
+  font-weight: 700;
+}
+
+.cyc-mood-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cyc-mood-blank {
+  display: inline-block;
+  width: 16px;
+}
+
+.cyc-mood-stat {
+  color: var(--ink-muted, var(--ink-soft));
+  font-size: 0.8rem;
+  text-align: right;
+}
