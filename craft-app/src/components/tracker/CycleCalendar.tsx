@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import Icon from '../Icon';
-import { parseDay, SHOW_FERTILITY_ESTIMATES, type DayMark } from '../../lib/cyclePredict';
+import type { IconName } from '../Icon';
+import { formatDay, parseDay, SHOW_FERTILITY_ESTIMATES, type DayMark, type MoodForecast, type PhaseMood } from '../../lib/cyclePredict';
 import './CycleCalendar.css';
 
 interface Props {
@@ -8,6 +9,7 @@ interface Props {
   today: string;
   selectedDate: string;
   onSelectDate: (date: string) => void;
+  moods?: MoodForecast;
 }
 
 const DOW = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
@@ -35,7 +37,85 @@ function labelFor(day: DayMark, date: string, isToday: boolean) {
   return bits.join(', ');
 }
 
-export default function CycleCalendar({ marker, today, selectedDate, onSelectDate }: Props) {
+const PHASE_NAME: Record<string, string> = {
+  menstrual: 'period',
+  follicular: 'follicular phase',
+  fertile: 'fertile window',
+  luteal: 'luteal phase',
+};
+
+function moodIcon(avg: number): IconName {
+  if (avg >= 2.34) return 'mood-happy';
+  if (avg >= 1.67) return 'mood-neutral';
+  return 'mood-sad';
+}
+
+function windowText(p: PhaseMood, today: string) {
+  if (!p.next) return null;
+  const range = `${formatDay(p.next.from)} – ${formatDay(p.next.to)}`;
+  return p.next.from <= today ? `happening now, through ${formatDay(p.next.to)}` : `next up ${range}`;
+}
+
+function MoodBlurb({ moods, today }: { moods: MoodForecast; today: string }) {
+  if (moods.totalLogged === 0) {
+    return (
+      <div className="cyc-mood">
+        <div className="cyc-mood-title">
+          <Icon name="sparkle-single" size={14} /> Your mood by phase
+        </div>
+        <div className="hint-text">
+          Log your mood each day and Polly will learn which parts of your cycle are your good and bad days.
+        </div>
+      </div>
+    );
+  }
+
+  const rough = moods.phases.find((p) => p.group === moods.roughest) ?? null;
+  const best = moods.phases.find((p) => p.group === moods.best) ?? null;
+  const roughWhen = rough ? windowText(rough, today) : null;
+
+  let summary: string;
+  if (rough && best) {
+    summary = `Your rougher days tend to land in your ${PHASE_NAME[rough.group]}, and you feel best in your ${PHASE_NAME[best.group]}.`;
+  } else if (moods.steady) {
+    summary = 'Your mood looks pretty steady across your cycle so far, with no phase standing out.';
+  } else {
+    summary = 'Keep logging your mood. Polly needs a few more days in each phase to spot a pattern.';
+  }
+
+  return (
+    <div className="cyc-mood">
+      <div className="cyc-mood-title">
+        <Icon name="sparkle-single" size={14} /> Your mood by phase
+      </div>
+      <div className="hint-text">{summary}</div>
+
+      {rough && roughWhen && (
+        <div className="cyc-mood-heads-up">
+          <Icon name="mood-sad" size={14} /> Heads up: your {PHASE_NAME[rough.group]} is {roughWhen}.
+        </div>
+      )}
+
+      <div className="cyc-mood-rows">
+        {moods.phases.map((p) => (
+          <div key={p.group} className={`cyc-mood-row${p.group === moods.roughest ? ' is-rough' : ''}`}>
+            <span className="cyc-mood-name">
+              {p.avg !== null ? <Icon name={moodIcon(p.avg)} size={16} /> : <span className="cyc-mood-blank" />}
+              {p.label}
+            </span>
+            <span className="cyc-mood-stat">
+              {p.avg === null
+                ? `need ${Math.max(1, 3 - p.count)} more log${3 - p.count === 1 ? '' : 's'}`
+                : `avg ${p.avg.toFixed(1)}/3 · ${p.badCount} bad of ${p.count}`}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export default function CycleCalendar({ marker, today, selectedDate, onSelectDate, moods }: Props) {
   const thisMonth = monthKeyOf(today);
   const [month, setMonth] = useState(monthKeyOf(selectedDate));
 
@@ -155,6 +235,8 @@ export default function CycleCalendar({ marker, today, selectedDate, onSelectDat
           <i className="cyc-dot" style={{ position: 'static' }} /> Logged
         </span>
       </div>
+
+      {moods && <MoodBlurb moods={moods} today={today} />}
     </div>
   );
 }
