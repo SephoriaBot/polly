@@ -112,6 +112,28 @@ export interface PhaseInfo {
   blurb: string;
 }
 
+export type MoodGroup = 'menstrual' | 'follicular' | 'fertile' | 'luteal';
+
+export interface PhaseMood {
+  group: MoodGroup;
+  label: string;
+  /** Average mood, 1 (bad) to 3 (good). Null until there are enough logs. */
+  avg: number | null;
+  count: number; // mood logs in this phase
+  badCount: number;
+  /** The current or next time this phase happens (dates), if we can predict it. */
+  next: { from: string; to: string } | null;
+}
+
+export interface MoodForecast {
+  phases: PhaseMood[];
+  roughest: MoodGroup | null;
+  best: MoodGroup | null;
+  /** Enough data, but no phase stands out from the rest. */
+  steady: boolean;
+  totalLogged: number;
+}
+
 export type Regularity = 'regular' | 'fairly regular' | 'irregular' | 'unknown';
 export type Confidence = 'low' | 'medium' | 'high';
 
@@ -141,6 +163,7 @@ export interface CycleSummary {
 
   phase: PhaseInfo | null;
   insights: string[];
+  moodByPhase: MoodForecast;
 }
 
 /* ───────────────────────── parsing ───────────────────────── */
@@ -365,6 +388,98 @@ function buildInsights(
   return out;
 }
 
+/* ───────────────────────── mood by phase ───────────────────────── */
+
+const MOOD_GROUPS: { group: MoodGroup; label: string }[] = [
+  { group: 'menstrual', label: 'Period' },
+  { group: 'follicular', label: 'Follicular' },
+  ...(SHOW_FERTILITY_ESTIMATES ? [{ group: 'fertile' as MoodGroup, label: 'Fertile window' }] : []),
+  { group: 'luteal', label: 'Luteal' },
+];
+const MIN_MOODS_PER_PHASE = 3;
+const MIN_MOODS_TOTAL = 6;
+
+function moodGroupOfDay(day: number, cycleLength: number, periodLength: number): MoodGroup | null {
+  const key = phaseForDay(day, cycleLength, periodLength).key;
+  if (key === 'late') return null;
+  return key === 'ovulation' ? 'fertile' : key;
+}
+
+function nextPhaseWindow(
+  group: MoodGroup,
+  starts: string[],
+  cycleLength: number,
+  periodLength: number,
+  today: string,
+): { from: string; to: string } | null {
+  let first: number | null = null;
+  let last: number | null = null;
+  for (let d = 1; d <= cycleLength; d++) {
+    if (moodGroupOfDay(d, cycleLength, periodLength) === group) {
+      if (first === null) first = d;
+      last = d;
+    }
+  }
+  if (first === null || last === null) return null;
+  for (const cs of starts) {
+    const to = addDays(cs, last - 1);
+    if (to >= today) return { from: addDays(cs, first - 1), to };
+  }
+  return null;
+}
+
+function buildMoodForecast(
+  entries: DayEntry[],
+  starts: string[],
+  cycleLength: number,
+  periodLength: number,
+  upcomingStarts: string[],
+  today: string,
+): MoodForecast {
+  const scores = new Map<MoodGroup, number[]>();
+  let totalLogged = 0;
+  for (const e of entries) {
+    if (!e.mood) continue;
+    const cs = startFor(e.date, starts);
+    if (!cs) continue;
+    const cd = diffDays(cs, e.date) + 1;
+    if (cd > MAX_CYCLE) continue;
+    const group = moodGroupOfDay(cd, cycleLength, periodLength);
+    if (!group) continue;
+    const score = e.mood === 'good' ? 3 : e.mood === 'ok' ? 2 : 1;
+    scores.set(group, [...(scores.get(group) ?? []), score]);
+    totalLogged++;
+  }
+
+  const phases: PhaseMood[] = MOOD_GROUPS.map(({ group, label }) => {
+    const xs = scores.get(group) ?? [];
+    return {
+      group,
+      label,
+      avg: xs.length >= MIN_MOODS_PER_PHASE ? mean(xs) : null,
+      count: xs.length,
+      badCount: xs.filter((x) => x === 1).length,
+      next: nextPhaseWindow(group, upcomingStarts, cycleLength, periodLength, today),
+    };
+  });
+
+  const rated = phases.filter((p) => p.avg !== null).sort((a, b) => (a.avg as number) - (b.avg as number));
+  let roughest: MoodGroup | null = null;
+  let best: MoodGroup | null = null;
+  let steady = false;
+  if (totalLogged >= MIN_MOODS_TOTAL && rated.length >= 2) {
+    const low = rated[0];
+    const high = rated[rated.length - 1];
+    if ((high.avg as number) - (low.avg as number) >= 0.3) {
+      roughest = low.group;
+      best = high.group;
+    } else {
+      steady = true;
+    }
+  }
+  return { phases, roughest, best, steady, totalLogged };
+}
+
 /* ───────────────────────── main summary ───────────────────────── */
 
 export function computeCycleSummary(logs: PeriodLogLike[], today: string = localDateKey()): CycleSummary {
@@ -437,6 +552,15 @@ export function computeCycleSummary(logs: PeriodLogLike[], today: string = local
     ? []
     : buildInsights(entries, spans, cycleLengths, cycleDay, cycleLength, periodLength);
 
+  const moodByPhase = buildMoodForecast(
+    entries,
+    starts,
+    cycleLength,
+    periodLength,
+    lastStart && !stale ? [lastStart, ...predictedStarts] : [],
+    today,
+  );
+
   return {
     spans,
     lastStart,
@@ -457,6 +581,7 @@ export function computeCycleSummary(logs: PeriodLogLike[], today: string = local
     fertile,
     phase,
     insights,
+    moodByPhase,
   };
 }
 
