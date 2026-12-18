@@ -437,6 +437,7 @@ export default function TrackerPage({
                   today={todayISO()}
                   selectedDate={date}
                   onSelectDate={setDate}
+                  moods={cycleSummary.moodByPhase}
                 />
               )}
 
