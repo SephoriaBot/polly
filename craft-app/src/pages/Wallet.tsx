@@ -884,6 +884,10 @@ const [budget, setBudget] = useState<Budget>({ take_home: 0, fixed_expenses: 0, 
     return dateKey(calendarStartFor(budget.balance_settled_through, d));
   }
 
+  // What's being typed in the box. Held here until you leave the field, so
+  // today's hours don't refill it while you erase and retype.
+  const [weekHoursDraft, setWeekHoursDraft] = useState<string | null>(null);
+
   function setPriorWeekHoursValue(value: string) {
     // The box shows today's hours too once today's shift is done, but the
     // calendar still counts today itself, so store the typed number without them.
@@ -1892,8 +1896,14 @@ async function updateMonthBill(
                       <div className="form-label">Hours worked</div>
                       <input
                         type="number" inputMode="decimal" step="0.5" className="form-input" placeholder="0"
-                        value={weekHoursShown}
-                        onChange={e => setPriorWeekHoursValue(e.target.value)}
+                        value={weekHoursDraft ?? weekHoursShown}
+                        onFocus={e => e.target.select()}
+                        onChange={e => setWeekHoursDraft(e.target.value)}
+                        onBlur={() => {
+                          if (weekHoursDraft !== null) setPriorWeekHoursValue(weekHoursDraft);
+                          setWeekHoursDraft(null);
+                        }}
+                        onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); }}
                       />
                       <div className="help-text">
                         Past 40 hours for the week counts as OT automatically.
