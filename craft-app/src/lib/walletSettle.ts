@@ -401,7 +401,7 @@ async function doSettle(): Promise<SettleResult | null> {
     const { rows } = buildMoneyCalendarRows(inputs, days, current, {});
     credit = rows
       .filter(r => r.key > settled && r.key <= last)
-      .reduce((sum, r) => sum + r.availableToday + r.releasedToday, 0);
+      .reduce((sum, r) => sum + r.availableToday + r.releasedToday + r.extraToday - r.extraExpenseToday, 0);
   }
   const newBalance = round2(current + credit);
 
