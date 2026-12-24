@@ -325,7 +325,7 @@ export function buildMoneyCalendarRows(inputs: PayProjectionInputs, allDays: Dat
     }
 
     const settled = !!inputs.settledThrough && key <= inputs.settledThrough;
-    runningBalance += (settled ? 0 : availableToday + releasedToday) + extraToday - extraExpenseToday - billsTotal;
+    runningBalance += (settled ? 0 : availableToday + releasedToday + extraToday - extraExpenseToday) - billsTotal;
     const heldInPool = Math.max(0, periodEarnedGross - periodWithdrawnGross);
 
     return {
