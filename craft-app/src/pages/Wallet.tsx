@@ -2569,20 +2569,21 @@ async function updateMonthBill(
         )}
 
         {view === "plan" && (
-
-{urgentBills.length > 0 && (
+          <>
+            {urgentBills.length > 0 && (
               <div className="alert is-danger">
                 Bills due within 7 days: {urgentBills.map(b => `${b.name} (${fmt(b.amount)}) in ${b.days}d`).join(" · ")}
               </div>
             )}
 
-          <PlanTab
-            live={planLive}
-            debts={debts}
-            goals={goals}
-            debtStrategy={debtStrategy}
-            onSetAside={applyPlanAllocation}
-          />
+            <PlanTab
+              live={planLive}
+              debts={debts}
+              goals={goals}
+              debtStrategy={debtStrategy}
+              onSetAside={applyPlanAllocation}
+            />
+          </>
         )}
 
         {view === "debts" && (
