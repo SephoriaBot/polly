@@ -4,7 +4,7 @@
 // (getSafeToSpend -> "Can I afford this?") both run this code, so the two
 // can never disagree. If you change pay math, change it here.
 
-import { supabase } from './supabase';
+import { supabase } from './supabase.js';
 
 export interface ProjBill {
   id: number;
