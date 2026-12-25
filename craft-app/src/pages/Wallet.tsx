@@ -1694,13 +1694,7 @@ async function updateMonthBill(
 
         {view === "home" && (
           <>
-
-            {urgentBills.length > 0 && (
-              <div className="alert is-danger">
-                Bills due within 7 days: {urgentBills.map(b => `${b.name} (${fmt(b.amount)}) in ${b.days}d`).join(" · ")}
-              </div>
-            )}
-
+            
             {/* ── SAVINGS GOALS ── */}
             <div className="card">
               <div className="card-body">
@@ -2575,6 +2569,13 @@ async function updateMonthBill(
         )}
 
         {view === "plan" && (
+
+{urgentBills.length > 0 && (
+              <div className="alert is-danger">
+                Bills due within 7 days: {urgentBills.map(b => `${b.name} (${fmt(b.amount)}) in ${b.days}d`).join(" · ")}
+              </div>
+            )}
+
           <PlanTab
             live={planLive}
             debts={debts}
