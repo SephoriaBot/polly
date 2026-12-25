@@ -20,7 +20,15 @@ type CreatureGrowthValue = ReturnType<typeof useCreatureGrowthState>;
 const CreatureGrowthContext = createContext<CreatureGrowthValue | null>(null);
 
 export function CreatureGrowthProvider({ children }: { children: ReactNode }) {
-  const value = useCreatureGrowthState();
+  const growth = useCreatureGrowthState();
+  // Every tick-off already calls notifyGrowth, so the mood bar listens here.
+  const value = {
+    ...growth,
+    notifyGrowth: (...args: Parameters<typeof growth.notifyGrowth>) => {
+      window.dispatchEvent(new Event('polly-mood'));
+      return growth.notifyGrowth(...args);
+    },
+  };
   return <CreatureGrowthContext.Provider value={value}>{children}</CreatureGrowthContext.Provider>;
 }
 

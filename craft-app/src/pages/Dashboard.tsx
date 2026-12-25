@@ -14,6 +14,8 @@ import CheckMark from '../components/CheckMark';
 import { triggerActionEvent } from '../lib/questSystem';
 import QuestBoard from '../components/QuestBoard';
 import DayPlanCard from '../components/DayPlanCard';
+import MoodBar from '../components/MoodBar';
+import { useMood } from '../lib/useMood';
 import { useAuth } from '../context/AuthContext';
 import '../components/PollyCorner.css';
 
@@ -55,6 +57,9 @@ export default function Dashboard({ onNavigate }: { onNavigate?: (page: string, 
   const neutralMessage = useMemo(() => getPollyMessage('neutral'), []);
   const yawningMessage = useMemo(() => getPollyMessage('yawning'), []);
 
+
+  const mood = useMood(focuses.map(f => `${f.id}:${f.completed}`).join());
+  const happiness = !mood || mood.value < 35 ? 'neutral' : mood.value < 70 ? 'happy' : 'cheering';
 
   useEffect(() => {
     loadAll();
@@ -131,6 +136,8 @@ export default function Dashboard({ onNavigate }: { onNavigate?: (page: string, 
       </div>
 
       <div className="page-body">
+        {mood && <MoodBar value={mood.value} trips={mood.trips} />}
+
         {mode !== 'normal' ? (
           <>
             <section>
@@ -242,7 +249,7 @@ export default function Dashboard({ onNavigate }: { onNavigate?: (page: string, 
         {mode !== 'normal'
           ? (yawningMessage && <PollyBubble message={yawningMessage} size="small" />)
           : (neutralMessage && <PollyBubble message={neutralMessage} size="small" />)}
-        <Polly mood={mode !== 'normal' ? 'yawning' : 'neutral'} size="small" />
+        <Polly mood={mode !== 'normal' ? 'yawning' : happiness} size="small" />
       </div>
     </div>
   );
