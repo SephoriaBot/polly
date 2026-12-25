@@ -3,8 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from './supabase';
 import { groqFetch } from './apiClient';
+import { HABITAT_ITEMS } from './habitatItems';
 
 const TRIP_HOURS = 3;
+const BONUS_CHANCE = 0.5;
 
 export interface Postcard {
   id: number;
@@ -13,12 +15,14 @@ export interface Postcard {
   place: string | null;
   note: string | null;
   opened_at: string | null;
+  bonus_key: string | null; // "outfit:<cosmetic id>" or "keepsake:<item key>"
+  bonus_label: string | null;
 }
 
 async function load(): Promise<Postcard[]> {
   const { data, error } = await supabase
     .from('postcards')
-    .select('id,trip,returns_at,place,note,opened_at')
+    .select('id,trip,returns_at,place,note,opened_at,bonus_key,bonus_label')
     .order('trip', { ascending: false });
   if (error) throw error;
   return (data ?? []) as Postcard[];
@@ -26,7 +30,41 @@ async function load(): Promise<Postcard[]> {
 
 const isAway = (c: Postcard) => new Date(c.returns_at).getTime() > Date.now();
 
-async function write(card: Postcard, visited: string[]) {
+// Picks something Polly has never brought home, or nothing.
+async function pickBonus(cards: Postcard[]) {
+  if (Math.random() > BONUS_CHANCE) return {};
+  const had = new Set(cards.map(c => c.bonus_key));
+  const [all, owned] = await Promise.all([
+    supabase.from('cosmetics').select('id,name'),
+    supabase.from('user_cosmetics').select('cosmetic_id'),
+  ]);
+  if (all.error || owned.error) return {};
+  const ownedIds = new Set((owned.data ?? []).map(r => r.cosmetic_id));
+  const pool = [
+    ...(all.data ?? [])
+      .filter(c => !ownedIds.has(c.id))
+      .map(c => ({ bonus_key: `outfit:${c.id}`, bonus_label: c.name as string })),
+    ...HABITAT_ITEMS.map(i => ({ bonus_key: `keepsake:${i.key}`, bonus_label: i.label })),
+  ].filter(b => !had.has(b.bonus_key));
+  return pool[Math.floor(Math.random() * pool.length)] ?? {};
+}
+
+// Makes sure every outfit that arrived on a postcard is in the closet.
+async function stockCloset(cards: Postcard[]) {
+  const ids = cards.flatMap(c => (c.bonus_key?.startsWith('outfit:') ? [c.bonus_key.slice(7)] : []));
+  if (!ids.length) return;
+  const { data: session } = await supabase.auth.getSession();
+  const user_id = session.session?.user.id;
+  if (!user_id) return;
+  const { error } = await supabase.from('user_cosmetics').upsert(
+    ids.map(cosmetic_id => ({ cosmetic_id, user_id })),
+    { onConflict: 'user_id,cosmetic_id', ignoreDuplicates: true }
+  );
+  if (error) console.error('[usePostcards]', error);
+}
+
+async function write(card: Postcard, cards: Postcard[]) {
+  const visited = cards.flatMap(c => (c.place ? [c.place] : []));
   const res = await groqFetch({
     temperature: 1.1,
     max_tokens: 250,
@@ -46,7 +84,7 @@ async function write(card: Postcard, visited: string[]) {
   const { place, note } = JSON.parse(match[0]);
   if (typeof place !== 'string' || typeof note !== 'string') return;
   // A repeated place is rejected by the table, and we try again next time.
-  const { error } = await supabase.from('postcards').update({ place: place.trim(), note: note.trim() }).eq('id', card.id);
+  const { error } = await supabase.from('postcards').update({ place: place.trim(), note: note.trim(), ...(await pickBonus(cards)) }).eq('id', card.id);
   if (error) console.error('[usePostcards]', error);
 }
 
@@ -66,9 +104,10 @@ async function sync(trips: number): Promise<Postcard[]> {
 
   const waiting = cards.find(c => !c.note && !isAway(c));
   if (waiting) {
-    await write(waiting, cards.flatMap(c => (c.place ? [c.place] : [])));
+    await write(waiting, cards);
     cards = await load();
   }
+  await stockCloset(cards);
   return cards;
 }
 

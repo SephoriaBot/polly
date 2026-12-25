@@ -51,6 +51,9 @@ export default function Postcards({ cards, away, open }: Props) {
               <div className="row-text">
                 <div className="row-title">{c.opened_at ? c.place : 'A postcard for you ✉️'}</div>
                 {openId === c.id && <div className="row-meta">{c.note}</div>}
+                {openId === c.id && c.bonus_label && (
+                  <div className="row-meta">Polly also brought you: {c.bonus_label} 🎁</div>
+                )}
               </div>
             </button>
           ))}

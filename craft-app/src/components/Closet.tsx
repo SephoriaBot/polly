@@ -104,7 +104,7 @@ export default function Closet() {
   if (owned.length === 0) {
     return (
       <div className="empty-state">
-        <p>No cosmetics unlocked yet — complete quests to win headwear and outfits for your companion.</p>
+        <p>Nothing here yet. Polly sometimes brings outfits home from adventures.</p>
       </div>
     );
   }
