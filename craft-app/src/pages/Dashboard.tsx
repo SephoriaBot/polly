@@ -15,6 +15,8 @@ import { triggerActionEvent } from '../lib/questSystem';
 import QuestBoard from '../components/QuestBoard';
 import DayPlanCard from '../components/DayPlanCard';
 import MoodBar from '../components/MoodBar';
+import Postcards from '../components/Postcards';
+import { usePostcards } from '../lib/usePostcards';
 import { useMood } from '../lib/useMood';
 import { useAuth } from '../context/AuthContext';
 import '../components/PollyCorner.css';
@@ -59,6 +61,7 @@ export default function Dashboard({ onNavigate }: { onNavigate?: (page: string, 
 
 
   const mood = useMood(focuses.map(f => `${f.id}:${f.completed}`).join());
+  const postcards = usePostcards(mood?.trips);
   const happiness = !mood || mood.value < 35 ? 'neutral' : mood.value < 70 ? 'happy' : 'cheering';
 
   useEffect(() => {
@@ -136,7 +139,8 @@ export default function Dashboard({ onNavigate }: { onNavigate?: (page: string, 
       </div>
 
       <div className="page-body">
-        {mood && <MoodBar value={mood.value} trips={mood.trips} />}
+        {mood && <MoodBar value={mood.value} />}
+        <Postcards {...postcards} />
 
         {mode !== 'normal' ? (
           <>
@@ -245,12 +249,14 @@ export default function Dashboard({ onNavigate }: { onNavigate?: (page: string, 
 
       <div className="polly-corner-spacer" aria-hidden="true" />
 
-      <div className={`polly-corner polly-corner-${pollyCorner}`}>
-        {mode !== 'normal'
-          ? (yawningMessage && <PollyBubble message={yawningMessage} size="small" />)
-          : (neutralMessage && <PollyBubble message={neutralMessage} size="small" />)}
-        <Polly mood={mode !== 'normal' ? 'yawning' : happiness} size="small" />
-      </div>
+      {!postcards.away && (
+        <div className={`polly-corner polly-corner-${pollyCorner}`}>
+          {mode !== 'normal'
+            ? (yawningMessage && <PollyBubble message={yawningMessage} size="small" />)
+            : (neutralMessage && <PollyBubble message={neutralMessage} size="small" />)}
+          <Polly mood={mode !== 'normal' ? 'yawning' : happiness} size="small" />
+        </div>
+      )}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { MOOD_FULL } from '../lib/useMood';
 
-export default function MoodBar({ value, trips }: { value: number; trips: number }) {
+export default function MoodBar({ value }: { value: number }) {
   const label = value >= 70 ? 'Super happy' : value >= 35 ? 'Happy' : 'Content';
 
   return (
@@ -19,11 +19,6 @@ export default function MoodBar({ value, trips }: { value: number; trips: number
       >
         <div style={{ height: '100%', width: `${value}%`, background: 'currentColor', opacity: 0.6, transition: 'width .4s' }} />
       </div>
-      {trips > 0 && (
-        <div className="row-meta">
-          Bar filled {trips} {trips === 1 ? 'time' : 'times'}
-        </div>
-      )}
     </section>
   );
 }
