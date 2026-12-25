@@ -14,7 +14,7 @@
 //     upcoming shift with its projected pay.
 // If you change pay math, change it here (and in payProjection.ts).
 
-import { supabase } from './supabase';
+import { supabase } from './supabase.js';
 import {
   EARLY_PAY_PRESETS,
   buildMoneyCalendarRows,
@@ -22,7 +22,7 @@ import {
   type EarlyPayPreset,
   type EarlyPayPresetId,
   type PayProjectionInputs,
-} from './payProjection';
+} from './payProjection.js';
 
 /* ------------------------------------------------------------------
    Shift + hours helpers
@@ -448,6 +448,79 @@ export interface NextShift {
 export interface BalanceCardData {
   balance: number;
   next: NextShift | null;
+}
+
+// Writes a "shift over" notification for every shift in the next two weeks.
+// The server (api/shift-push.ts) sends each one when that shift ends.
+async function scheduleShiftNotices(snap: WalletSnapshot) {
+  const now = new Date();
+  const today = startOfDay(now);
+  const todayKey = dateKey(today);
+  const settled: string | null = snap.budget.balance_settled_through || null;
+  const balance = Number(snap.budget.current_balance) || 0;
+
+  const days: Date[] = [];
+  const last = addDays(today, NEXT_SHIFT_LOOKAHEAD_DAYS);
+  for (let d = calendarStartFor(settled, today); d <= last; d = addDays(d, 1)) days.push(d);
+  const { rows } = buildMoneyCalendarRows(buildInputs(snap, days, now), days, balance, {});
+
+  const prior = effectivePriorWeek({
+    now,
+    priorWeekHours: snap.priorWeekHours,
+    priorAnchor: snap.priorAnchor,
+    settledThrough: settled,
+    dailyHours: snap.dailyHours,
+    recurringHours: snap.recurringHours,
+  });
+
+  const notices: { day: string; send_at: string; body: string }[] = [];
+  let week = prior.weekStart;
+  let weekHours = parseFloat(prior.reg) || 0;
+  let newBalance = balance;
+
+  for (const day of days.filter(d => d >= today)) {
+    const key = dateKey(day);
+    if (weekSundayKey(day) !== week) {
+      week = weekSundayKey(day);
+      weekHours = 0;
+    }
+    const hours = parseFloat(snap.dailyHours[key] ?? snap.recurringHours[day.getDay()] ?? '') || 0;
+    weekHours = round2(weekHours + hours);
+
+    const row = rows.find(r => r.key === key);
+    if (row && (!settled || key > settled)) {
+      newBalance += row.availableToday + row.releasedToday + row.extraToday - row.extraExpenseToday;
+    }
+
+    const endAt = shiftEndsAt(key, shiftFor(snap, key, day.getDay()));
+    if (!endAt || endAt <= now) continue;
+    notices.push({
+      day: key,
+      send_at: endAt.toISOString(),
+      body: `+${hours} hrs today, ${weekHours} hrs this week. New balance: $${round2(newBalance).toFixed(2)}`,
+    });
+  }
+
+  // Replace anything not sent yet, so edited or removed shifts stay accurate.
+  const { error: clearError } = await supabase
+    .from('shift_notices')
+    .delete()
+    .is('sent_at', null)
+    .gte('day', todayKey)
+    .gt('send_at', now.toISOString());
+  if (clearError) throw clearError;
+  if (notices.length === 0) return;
+  const { error } = await supabase
+    .from('shift_notices')
+    .upsert(notices, { onConflict: 'user_id,day', ignoreDuplicates: true });
+  if (error) throw error;
+}
+
+// Used by the server: settle finished days, then refresh the notices.
+export async function syncShiftNotices() {
+  await settleBalance();
+  const snap = await loadSnapshot();
+  if (snap) await scheduleShiftNotices(snap);
 }
 
 export async function getBalanceCardData(): Promise<BalanceCardData | null> {
