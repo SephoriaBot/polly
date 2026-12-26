@@ -11,12 +11,9 @@ import { Polly } from '../lib';
 import { getPollyMessage } from '../lib/pollyMessages';
 import PollyBubble from '../components/PollyBubble';
 import CheckMark from '../components/CheckMark';
-import { triggerActionEvent } from '../lib/questSystem';
-import QuestBoard from '../components/QuestBoard';
 import DayPlanCard from '../components/DayPlanCard';
 import { usePostcards } from '../lib/usePostcards';
 import { useMood } from '../lib/useMood';
-import { useAuth } from '../context/AuthContext';
 import '../components/PollyCorner.css';
 
 
@@ -42,7 +39,6 @@ function getGreeting() {
 
 export default function Dashboard({ onNavigate }: { onNavigate?: (page: string, tab?: string) => void }) {
   const { mode, setMode } = useEnergy();
-  const { user } = useAuth();
   const [focuses, setFocuses] = useState<Focus[]>([]);
   const [newFocus, setNewFocus] = useState('');
   const [newFocusMins, setNewFocusMins] = useState('');
@@ -92,10 +88,6 @@ export default function Dashboard({ onNavigate }: { onNavigate?: (page: string, 
       .eq('id', focus.id)
       .select().single();
     if (data) setFocuses(prev => prev.map(f => f.id === focus.id ? data : f));
-    if (newCompleted) {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) triggerActionEvent(user.id, 'focus_completed');
-    }
   }
 
   async function toggleFocusPriority(focus: Focus) {
@@ -142,12 +134,6 @@ export default function Dashboard({ onNavigate }: { onNavigate?: (page: string, 
             <section>
               <LowEnergyChecklist onNavigate={onNavigate} />
             </section>
-
-            {user && (
-              <section>
-                <QuestBoard userId={user.id} />
-              </section>
-            )}
           </>
         ) : (
           <>
@@ -232,12 +218,6 @@ export default function Dashboard({ onNavigate }: { onNavigate?: (page: string, 
               <div className="section-label">Also on your radar</div>
               <TodaySnapshot onNavigate={onNavigate} />
             </section>
-
-            {user && (
-              <section>
-                <QuestBoard userId={user.id} />
-              </section>
-            )}
           </>
         )}
       </div>

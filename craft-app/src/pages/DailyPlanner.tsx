@@ -14,7 +14,6 @@ import emptyPlanner from '../assets/icons/empty-planner.png';
 import Icon from '../components/Icon';
 import PageTabs, { type PageTab } from '../components/PageTabs';
 import CheckMark from '../components/CheckMark';
-import { triggerActionEvent } from '../lib/questSystem';
 import { useToast } from '../hooks/useToast';
 import PageTitleLogo from "../components/PageTitleLogo";
 import PollyLoading from '../components/PollyLoading';
@@ -398,13 +397,10 @@ setNewTaskSlot('anytime');
     cancelEditAppointment();
   }
 
-  // Marks an appointment attended instead of deleting it, so useCreatureGrowth's
-  // credited-flag check can pick it up and award points on the next check.
+  // Marks an appointment attended instead of deleting it.
   async function markAttended(id: string) {
     await supabase.from('appointments').update({ attended: true }).eq('id', id);
     setAppointments(prev => prev.map(a => a.id === id ? { ...a, attended: true } : a));
-    const { data: { user } } = await supabase.auth.getUser();
-    if (user) triggerActionEvent(user.id, 'appointment_attended');
   }
 
 
@@ -428,7 +424,6 @@ setNewTaskSlot('anytime');
   async function saveNote() {
     if (!noteApptId) return;
     const text = noteDraft.trim();
-    const hadNote = Boolean(appointments.find(a => a.id === noteApptId)?.notes);
     const { error } = await supabase
       .from('appointments')
       .update({ notes: text || null })
@@ -438,10 +433,6 @@ setNewTaskSlot('anytime');
       return;
     }
     setAppointments(prev => prev.map(a => (a.id === noteApptId ? { ...a, notes: text || null } : a)));
-    if (text && !hadNote) {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) triggerActionEvent(user.id, 'appointment_note_added');
-    }
     cancelNote();
   }
 
@@ -748,7 +739,7 @@ setNewTaskSlot('anytime');
                             <button className="text-btn" onClick={() => startEditAppointment(appt)} title="Edit title or date/time">
                               Edit
                             </button>
-                            <button className="text-btn" onClick={() => markAttended(appt.id)} title="Mark attended (+10 points)">
+                            <button className="text-btn" onClick={() => markAttended(appt.id)} title="Mark attended">
                               Attended
                             </button>
                           </div>

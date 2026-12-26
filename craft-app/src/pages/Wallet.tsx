@@ -9,8 +9,6 @@ import emptyWallet from '../assets/icons/empty-wallet.png';
 import EmptyState from '../components/EmptyState';
 import StitchDivider from '../components/StitchDivider';
 import CheckMark from '../components/CheckMark';
-import { useCreatureGrowth } from '../creatures/CreatureGrowthContext';
-import { triggerActionEvent } from '../lib/questSystem';
 import PageTitleLogo from "../components/PageTitleLogo";
 import {
   EARLY_PAY_PRESETS,
@@ -36,12 +34,6 @@ import {
   settleBalance,
   type Shift,
 } from "../lib/walletSettle";
-
-// Fires a quest event for the signed-in user (no-op if signed out).
-async function fireQuestEvent(eventKey: string) {
-  const { data } = await supabase.auth.getSession();
-  if (data.session?.user) triggerActionEvent(data.session.user.id, eventKey);
-}
 
 interface Debt {
   id: number;
@@ -257,7 +249,6 @@ function EditableCell({ value, onChange, type = "number", style, className, plac
 }
 
 export default function Wallet({ initialView }: { initialView?: 'home' | 'calendar' | 'bills' | 'debts' } = {}) {
-  const { notifyGrowth } = useCreatureGrowth();
   const [debts, setDebts] = useState<Debt[]>([]);
   const [debtStrategy, setDebtStrategy] =
   useState<DebtStrategy>("snowball");
@@ -706,7 +697,6 @@ const [budget, setBudget] = useState<Budget>({ take_home: 0, fixed_expenses: 0, 
     const hrs = shiftHours(next);
     setDailyShifts(prev => ({ ...prev, [key]: next }));
     setDailyHours(prev => ({ ...prev, [key]: hrs }));
-    if (hrs !== "") fireQuestEvent("money_hours_logged");
   }
 
   // Weekly recurring hours template (0=Sun..6=Sat). A day with no explicit
@@ -783,7 +773,6 @@ const [budget, setBudget] = useState<Budget>({ take_home: 0, fixed_expenses: 0, 
       const { error } = await supabase.from("recurring_hours").delete().in("weekday", removed);
       if (error) console.error("recurring_hours delete failed:", error);
     }
-    fireQuestEvent("money_hours_logged");
   }
 
   // One-tap shift fixes: move the end time, or mark the day off.
@@ -791,7 +780,6 @@ const [budget, setBudget] = useState<Budget>({ take_home: 0, fixed_expenses: 0, 
     if (chip === "off") {
       setDailyShifts(prev => ({ ...prev, [key]: { start: "", end: "" } }));
       setDailyHours(prev => ({ ...prev, [key]: "0" }));
-      fireQuestEvent("money_hours_logged");
       return;
     }
     const cur = dailyShifts[key] ?? recurringShifts[dow];
@@ -805,7 +793,6 @@ const [budget, setBudget] = useState<Budget>({ take_home: 0, fixed_expenses: 0, 
     const next: Shift = { ...cur, end: minToTime(newEnd) };
     setDailyShifts(prev => ({ ...prev, [key]: next }));
     setDailyHours(prev => ({ ...prev, [key]: shiftHours(next) }));
-    fireQuestEvent("money_hours_logged");
   }
 
   // True once today's shift has ended (never for days with no shift times).
@@ -1346,7 +1333,6 @@ async function updateMonthBill(
       .select()
       .single();
     if (error) { console.error("addGoal failed:", error); return; }
-    fireQuestEvent("savings_goal_added");
     if (data) setGoals(prev => [...prev, { ...data, target: Number(data.target) || 0, saved: Number(data.saved) || 0 }]);
     setNewGoalName("");
     setNewGoalTarget("");
@@ -1356,14 +1342,6 @@ async function updateMonthBill(
     setGoals(prev => prev.map(g => (g.id === id ? { ...g, ...patch } : g)));
     const { error } = await supabase.from("savings_goals").update(patch).eq("id", id);
     if (error) { console.error("updateGoal failed:", error); return; }
-    const before = goals.find(g => g.id === id);
-    if (before) {
-      const after = { ...before, ...patch };
-      if (after.target > 0 && after.saved >= after.target) fireQuestEvent("savings_goal_completed");
-    }
-    // Only a saved/target edit can complete a goal. The growth check's own
-    // hamster_credited flag is what actually prevents double-awarding.
-    if (patch.saved !== undefined || patch.target !== undefined) notifyGrowth();
   }
 
   async function moveGoal(id: number, dir: -1 | 1) {
@@ -1423,7 +1401,6 @@ async function updateMonthBill(
         [todayKey]: String(round2((parseFloat(prev[todayKey]) || 0) + total)),
       }));
     }
-    if (debtPayments.length > 0) notifyGrowth();
   }
 
   async function addBill() {
