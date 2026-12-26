@@ -14,9 +14,6 @@ import CheckMark from '../components/CheckMark';
 import { triggerActionEvent } from '../lib/questSystem';
 import QuestBoard from '../components/QuestBoard';
 import DayPlanCard from '../components/DayPlanCard';
-import MoodBar from '../components/MoodBar';
-import Postcards from '../components/Postcards';
-import PollyThings from '../components/PollyThings';
 import { usePostcards } from '../lib/usePostcards';
 import { useMood } from '../lib/useMood';
 import { useAuth } from '../context/AuthContext';
@@ -140,10 +137,6 @@ export default function Dashboard({ onNavigate }: { onNavigate?: (page: string, 
       </div>
 
       <div className="page-body">
-        {mood && <MoodBar value={mood.value} />}
-        <Postcards {...postcards} />
-        <PollyThings cards={postcards.cards} away={postcards.away} />
-
         {mode !== 'normal' ? (
           <>
             <section>
