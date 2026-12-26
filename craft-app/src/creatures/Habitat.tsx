@@ -6,6 +6,7 @@ import IncubatorTab from "../creatures/IncubatorTab";
 import Closet from "../components/Closet";
 import PageTabs, { type PageTab } from "../components/PageTabs";
 import PageTitleLogo from "../components/PageTitleLogo";
+import PollyPanel from "../components/PollyPanel";
 import { useAuth } from "../context/AuthContext";
 
 // CreatureGrowthProvider now wraps the whole app in App.tsx (so the growth
@@ -30,10 +31,12 @@ export default function Habitat({ initialTab }: { initialTab?: HabitatTab }) {
     <div>
       <div className="page-header">
         <div className="title-row">
-          <h1><PageTitleLogo name="habitat" height={28} /></h1>
+          <h1><PageTitleLogo name="polly" height={28} /></h1>
          
         </div>
       </div>
+
+      <PollyPanel />
 
       <PageTabs tabs={HABITAT_TABS} active={activeTab} onChange={setActiveTab} />
 

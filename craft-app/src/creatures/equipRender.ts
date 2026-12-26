@@ -105,6 +105,26 @@ function isQuestCosmetic(hatId: string): boolean {
   return (QUEST_COSMETIC_IDS as readonly string[]).includes(hatId);
 }
 
+// Wearables added for adventures. Only noodle has art so far; other species
+// show the flat icon until theirs is uploaded. Values are the file name stem.
+const NEW_NOODLE_ART: Record<string, string> = {
+  bear_hat: "bearhat", beret: "beret", crown: "crown", fox_ears: "foxears",
+  goggles: "goggles", sun_hat: "sunhat",
+  bloomers: "bloomers", fairywings: "fairywings", floralcollar: "floralcollar",
+  greencape: "greencape", greenvest: "greenvest", overalls: "overalls",
+  paintershirt: "paintershirt", sailorshirt: "sailorshirt", scarf: "scarf",
+  starrycollar: "starrycollar",
+};
+// These only have a happy pose.
+const HAPPY_ONLY = ["beret", "starrycollar"];
+
+function newArtPath(species: CreatureSpecies, hatId: string, expression: Expression): string | null {
+  if (species !== "noodle") return null;
+  // No sad poses were drawn for these, so sad borrows thinking.
+  const pose = HAPPY_ONLY.includes(hatId) || expression === "happy" ? "happy" : "thinking";
+  return `${BASE_PATH}/pollynoodle/${NEW_NOODLE_ART[hatId]}_noodle_${pose}.png`;
+}
+
 function spriteFileName(species: CreatureSpecies, config: SpeciesAssetConfig, hatId: string, expression: Expression): string {
   if (hatId === DUCK_HAT_ID) {
     return duckHatFileName(species, expression);
@@ -180,6 +200,13 @@ export function resolveOutfitRender({ species, hatId, expression }: EquipRenderI
     return { imagePath: null, isFallback: false };
   }
 
+  if (hatId in NEW_NOODLE_ART) {
+    const path = newArtPath(species, hatId, expression);
+    return path
+      ? { imagePath: path, isFallback: false }
+      : { imagePath: outfitIconPath(hatId), isFallback: true };
+  }
+
   if (OUTFIT_SPECIES_WITH_ART.includes(species)) {
     const config = SPECIES_CONFIG[species]!;
     return {
@@ -206,6 +233,13 @@ export function resolveOutfitRender({ species, hatId, expression }: EquipRenderI
 export function resolveEquipRender({ species, hatId, expression }: EquipRenderInput): EquipRenderResult {
   if (!hatId) {
     return { imagePath: null, isFallback: false };
+  }
+
+  if (hatId in NEW_NOODLE_ART) {
+    const path = newArtPath(species, hatId, expression);
+    return path
+      ? { imagePath: path, isFallback: false }
+      : { imagePath: buildFlatIconPath(hatId), isFallback: true };
   }
 
   const config = SPECIES_CONFIG[species];
