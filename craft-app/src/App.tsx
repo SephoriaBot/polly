@@ -22,7 +22,6 @@ import PollyCompanionPicker from './components/PollyCompanionPicker';
 import ShapeDefs from './components/ShapeDefs';
 
 import { ToastProvider } from './hooks/useToast';
-import { CreatureGrowthProvider } from './creatures/CreatureGrowthContext';
 import { useAuth } from './context/AuthContext';
 import Login from './pages/Login';
 
@@ -302,7 +301,6 @@ export default function App() {
                 <ShapeDefs />
 
             <ToastProvider>
-              <CreatureGrowthProvider>
                
 
                 <div className="app-shell">
@@ -497,15 +495,7 @@ export default function App() {
                       )}
 
                       {page === 'habitat' && (
-                        <Habitat
-                          initialTab={
-                            initialTab as
-                              | 'breeder'
-                              | 'wild'
-                              | 'collection'
-                              | undefined
-                          }
-                        />
+                        <Habitat />
                       )}
                     </Suspense>
                   </main>
@@ -515,7 +505,6 @@ export default function App() {
                     onNavigate={navigate}
                   />
                 </div>
-              </CreatureGrowthProvider>
             </ToastProvider>
               </EnergyProvider>
             </CompanionGate>
