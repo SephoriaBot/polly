@@ -28,6 +28,9 @@ export default function MoodBar({ value }: { value: number }) {
           }}
         />
       </div>
+      <div className="row-meta" style={{ textAlign: 'right', marginTop: 4 }}>
+        {value} / {MOOD_FULL}
+      </div>
     </section>
   );
 }
