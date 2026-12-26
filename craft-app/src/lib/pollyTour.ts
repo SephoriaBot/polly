@@ -27,13 +27,9 @@ export const POLLY_TOUR_CONTENT: Record<string, PollyTourStep[]> = {
   },
 ],
   habitat: [
-    {
-    title: "This is my favorite part- the Habitat",
-    body: "This is my home! Visit the breeder, train your creatures in tournaments and watch them evolve with training points.",
-  },
   {
-    title: "Hmmm..",
-    body: "The breeder said they just got a surprise litter, we should go check it out!",
+    title: "This is my corner",
+    body: "Tick things off and my mood bar fills. When it's full I go on an adventure and send you a postcard. My closet and keepsakes are here too.",
   },
 ],
 };

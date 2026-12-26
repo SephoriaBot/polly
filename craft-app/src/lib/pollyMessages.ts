@@ -50,9 +50,9 @@ const POLLY_POPIN_MESSAGES_BY_PAGE: Partial<Record<string, string[]>> = {
     "Budgets are just plans with math.",
   ],
   habitat: [
-    "The habitat critters say hi.",
-    "Don't forget your daily visit.",
-    "It looks like there's an open tournament!",
+    "Home sweet home.",
+    "Where should I wander next?",
+    "Do you like my outfit?",
   ],
 };
 
