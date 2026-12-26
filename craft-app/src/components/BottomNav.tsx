@@ -23,7 +23,7 @@ const TABS = [
   },
   {
     id: 'habitat',
-    label: 'Habitat',
+    label: 'Polly',
     icon: <NavIcon name="habitat" size={35} />,
   },
 ];
