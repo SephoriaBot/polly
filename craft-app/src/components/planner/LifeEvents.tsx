@@ -17,7 +17,6 @@ import { useToast } from '../../hooks/useToast';
 import Icon from '../Icon';
 import { LIFE_EVENT_TEMPLATES, type LifeEventTemplate } from '../../lib/lifeEventTemplates';
 import { requestChecklist } from '../../lib/aiChecklist';
-import { useCreatureGrowth } from '../../creatures/CreatureGrowthContext';
 import CheckMark from '../CheckMark';
 import PollyLoading from '../PollyLoading';
 
@@ -105,7 +104,6 @@ async function generateLifeEventItems(template: LifeEventTemplate, eventDate: st
 
 export default function LifeEvents() {
   const { showToast } = useToast();
-  const { notifyGrowth } = useCreatureGrowth();
   const [events, setEvents] = useState<LifeEventRow[]>([]);
   const [itemsByEvent, setItemsByEvent] = useState<Record<string, LifeEventItemRow[]>>({});
   const [loading, setLoading] = useState(true);
@@ -169,7 +167,6 @@ export default function LifeEvents() {
       [item.life_event_id]: prev[item.life_event_id].map(i => i.id === item.id ? { ...i, done: newDone } : i),
     }));
     await supabase.from('life_event_items').update({ done: newDone }).eq('id', item.id);
-    if (newDone) notifyGrowth();
   }
 
   async function archiveEvent(id: string) {

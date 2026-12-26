@@ -11,9 +11,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useToast } from '../../hooks/useToast';
 import Icon from '../Icon';
-import { useCreatureGrowth } from '../../creatures/CreatureGrowthContext';
 import CheckMark from '../CheckMark';
-import { triggerActionEvent } from '../../lib/questSystem';
 import PollyLoading from '../PollyLoading';
 
 interface GoalRow {
@@ -143,7 +141,6 @@ async function generateSubsteps(goalTitle: string, stepLabel: string, stepCount:
 
 export default function Goals() {
   const { showToast } = useToast();
-  const { notifyGrowth } = useCreatureGrowth();
   const [goals, setGoals] = useState<GoalRow[]>([]);
   const [stepsByGoal, setStepsByGoal] = useState<Record<string, GoalStepRow[]>>({});
   const [loading, setLoading] = useState(true);
@@ -199,7 +196,6 @@ export default function Goals() {
       .select()
       .single();
     if (error || !goal) { showToast("Couldn't start that — try again?", 'error'); throw new Error('insert failed'); }
-    triggerActionEvent(user.id, 'goal_created');
 
     const { data: stepRows, error: stepsError } = await supabase
       .from('goal_steps')
@@ -229,13 +225,6 @@ export default function Goals() {
       [step.goal_id]: prev[step.goal_id].map(s => s.id === step.id ? { ...s, done: newDone } : s),
     }));
     await supabase.from('goal_steps').update({ done: newDone }).eq('id', step.id);
-    // Only newly-completing a step can earn points (the growth check's own
-    // credited flag is the real guard against double-awarding either way).
-    if (newDone) {
-      notifyGrowth();
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) triggerActionEvent(user.id, 'goal_step_completed');
-    }
   }
 
   async function breakdownStep(goalTitle: string, step: GoalStepRow, subCount: number) {

@@ -22,10 +22,7 @@ import Icon, { type IconName } from '../Icon';
 import EmptyState from '../EmptyState';
 import checklistImg from '../../assets/illustrations/checklist.png';
 import { type Chore as ChoreBase, statusFor } from '../../lib/chores';
-import { useCreatureGrowth } from '../../creatures/CreatureGrowthContext';
 import ChoreCleaningPlan from './ChoreCleaningPlan';
-import { useAuth } from '../../context/AuthContext';
-import { completeChoreQuest } from '../../lib/questSystem';
 import PollyLoading from '../PollyLoading';
 
 type ChoreCategory = 'housework' | 'cleaning' | 'shopping' | 'other';
@@ -58,8 +55,6 @@ function nextDueTime(chore: Chore): number {
 
 export default function Chores() {
   const { showToast } = useToast();
-  const { notifyGrowth } = useCreatureGrowth();
-  const { user } = useAuth();
   const [chores, setChores] = useState<Chore[]>([]);
   const [loading, setLoading] = useState(true);
   const [name, setName] = useState('');
@@ -106,8 +101,6 @@ export default function Chores() {
     const { error } = await supabase.from('chores').update({ last_done_at: nowIso }).eq('id', chore.id);
     if (error) { showToast("Couldn't save that — try again?", 'error'); load(); return; }
     showToast(`${chore.name} — nice work! 🧺`);
-    notifyGrowth();
-    if (user) completeChoreQuest(user.id, chore.id);
   }
 
   async function changeCategory(chore: Chore, next: ChoreCategory) {
