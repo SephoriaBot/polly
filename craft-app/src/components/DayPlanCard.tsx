@@ -10,9 +10,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useToast } from '../hooks/useToast';
-import { useAuth } from '../context/AuthContext';
-import { useCreatureGrowth } from '../creatures/CreatureGrowthContext';
-import { completeChoreQuest, triggerActionEvent } from '../lib/questSystem';
 import { localDateKey } from '../lib/dateKey';
 import { type DayPlanItem, sortPlanItems, planTime } from '../lib/dayPlan';
 import CheckMark from './CheckMark';
@@ -23,8 +20,6 @@ export default function DayPlanCard({
   onNavigate?: (page: string, tab?: string) => void;
 }) {
   const { showToast } = useToast();
-  const { user } = useAuth();
-  const { notifyGrowth } = useCreatureGrowth();
   const [items, setItems] = useState<DayPlanItem[] | null>(null);
   const openKey = `polly:dayplan-open:${localDateKey()}`;
   const [open, setOpen] = useState(() => {
@@ -122,20 +117,15 @@ export default function DayPlanCard({
     if (!nowDone || !item.ref_id) return;
 
     if (item.kind === 'chore') {
-      const { error: choreError } = await supabase
+      await supabase
         .from('chores')
         .update({ last_done_at: new Date().toISOString() })
         .eq('id', item.ref_id);
-      if (!choreError) {
-        notifyGrowth();
-        if (user) completeChoreQuest(user.id, item.ref_id);
-      }
     } else if (item.kind === 'appointment') {
-      const { error: apptError } = await supabase
+      await supabase
         .from('appointments')
         .update({ attended: true })
         .eq('id', item.ref_id);
-      if (!apptError && user) triggerActionEvent(user.id, 'appointment_attended');
     }
   }
 
