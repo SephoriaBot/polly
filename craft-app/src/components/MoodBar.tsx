@@ -15,9 +15,18 @@ export default function MoodBar({ value }: { value: number }) {
         aria-valuemin={0}
         aria-valuemax={MOOD_FULL}
         aria-valuenow={value}
-        style={{ height: 18, borderRadius: 999, border: '2px solid currentColor', overflow: 'hidden' }}
+        style={{ position: 'relative', height: 18, borderRadius: 999, border: '1.5px solid var(--border)', background: 'var(--surface)', overflow: 'hidden' }}
       >
-        <div style={{ height: '100%', width: `${value}%`, background: 'currentColor', opacity: 0.6, transition: 'width .4s' }} />
+        {/* The gradient spans the whole bar, so new colors appear as it fills. */}
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            background: 'linear-gradient(90deg, var(--primary), var(--secondary), var(--accent))',
+            clipPath: `inset(0 ${100 - value}% 0 0 round 999px)`,
+            transition: 'clip-path .4s',
+          }}
+        />
       </div>
     </section>
   );
