@@ -105,9 +105,9 @@ function isQuestCosmetic(hatId: string): boolean {
   return (QUEST_COSMETIC_IDS as readonly string[]).includes(hatId);
 }
 
-// Wearables added for adventures. Only noodle has art so far; other species
+// Wearables added for adventures. Noodle and wereham have art; other species
 // show the flat icon until theirs is uploaded. Values are the file name stem.
-const NEW_NOODLE_ART: Record<string, string> = {
+const NEW_ART: Record<string, string> = {
   bear_hat: "bearhat", beret: "beret", crown: "crown", fox_ears: "foxears",
   goggles: "goggles", sun_hat: "sunhat",
   bloomers: "bloomers", fairywings: "fairywings", floralcollar: "floralcollar",
@@ -115,14 +115,25 @@ const NEW_NOODLE_ART: Record<string, string> = {
   paintershirt: "paintershirt", sailorshirt: "sailorshirt", scarf: "scarf",
   starrycollar: "starrycollar",
 };
-// These only have a happy pose.
-const HAPPY_ONLY = ["beret", "starrycollar"];
+// Noodle items with only a happy pose.
+const NOODLE_HAPPY_ONLY = ["beret", "starrycollar"];
+// Wereham items that have a thinking pose. Everything else shows happy.
+// Add an id here when its thinking file is uploaded.
+const WEREHAM_HAS_THINKING = [
+  "bloomers", "fairywings", "floralcollar", "greencape", "sun_hat",
+  "overalls", "paintershirt", "sailorshirt",
+];
 
 function newArtPath(species: CreatureSpecies, hatId: string, expression: Expression): string | null {
-  if (species !== "noodle") return null;
-  // No sad poses were drawn for these, so sad borrows thinking.
-  const pose = HAPPY_ONLY.includes(hatId) || expression === "happy" ? "happy" : "thinking";
-  return `${BASE_PATH}/pollynoodle/${NEW_NOODLE_ART[hatId]}_noodle_${pose}.png`;
+  if (species !== "noodle" && species !== "wereham") return null;
+  // No sad poses were drawn for these, so sad borrows thinking, or happy.
+  const hasThinking = species === "noodle"
+    ? !NOODLE_HAPPY_ONLY.includes(hatId)
+    : WEREHAM_HAS_THINKING.includes(hatId);
+  const pose = expression !== "happy" && hasThinking ? "thinking" : "happy";
+  const stem = NEW_ART[hatId];
+  const file = species === "noodle" ? `${stem}_noodle_${pose}.png` : `wereham-${stem}-${pose}.png`;
+  return `${BASE_PATH}/${SPECIES_CONFIG[species]!.folder}/${file}`;
 }
 
 function spriteFileName(species: CreatureSpecies, config: SpeciesAssetConfig, hatId: string, expression: Expression): string {
@@ -200,7 +211,7 @@ export function resolveOutfitRender({ species, hatId, expression }: EquipRenderI
     return { imagePath: null, isFallback: false };
   }
 
-  if (hatId in NEW_NOODLE_ART) {
+  if (hatId in NEW_ART) {
     const path = newArtPath(species, hatId, expression);
     return path
       ? { imagePath: path, isFallback: false }
@@ -235,7 +246,7 @@ export function resolveEquipRender({ species, hatId, expression }: EquipRenderIn
     return { imagePath: null, isFallback: false };
   }
 
-  if (hatId in NEW_NOODLE_ART) {
+  if (hatId in NEW_ART) {
     const path = newArtPath(species, hatId, expression);
     return path
       ? { imagePath: path, isFallback: false }
