@@ -105,8 +105,8 @@ function isQuestCosmetic(hatId: string): boolean {
   return (QUEST_COSMETIC_IDS as readonly string[]).includes(hatId);
 }
 
-// Wearables added for adventures. Noodle and wereham have art; other species
-// show the flat icon until theirs is uploaded. Values are the file name stem.
+// Wearables added for adventures. Noodle, wereham and dragon have art; other
+// species show the flat icon. Values are the file name stem.
 const NEW_ART: Record<string, string> = {
   bear_hat: "bearhat", beret: "beret", crown: "crown", fox_ears: "foxears",
   goggles: "goggles", sun_hat: "sunhat",
@@ -125,14 +125,18 @@ const WEREHAM_HAS_THINKING = [
 ];
 
 function newArtPath(species: CreatureSpecies, hatId: string, expression: Expression): string | null {
-  if (species !== "noodle" && species !== "wereham") return null;
+  if (species !== "noodle" && species !== "wereham" && species !== "dragon") return null;
   // No sad poses were drawn for these, so sad borrows thinking, or happy.
-  const hasThinking = species === "noodle"
-    ? !NOODLE_HAPPY_ONLY.includes(hatId)
-    : WEREHAM_HAS_THINKING.includes(hatId);
+  const hasThinking =
+    species === "noodle" ? !NOODLE_HAPPY_ONLY.includes(hatId)
+    : species === "wereham" ? WEREHAM_HAS_THINKING.includes(hatId)
+    : hatId !== "floralcollar"; // dragon: no floral collar thinking pose
   const pose = expression !== "happy" && hasThinking ? "thinking" : "happy";
   const stem = NEW_ART[hatId];
-  const file = species === "noodle" ? `${stem}_noodle_${pose}.png` : `wereham-${stem}-${pose}.png`;
+  const file =
+    species === "noodle" ? `${stem}_noodle_${pose}.png`
+    : species === "wereham" ? `wereham-${stem}-${pose}.png`
+    : `dragon_${stem}_${pose}.png`;
   return `${BASE_PATH}/${SPECIES_CONFIG[species]!.folder}/${file}`;
 }
 
