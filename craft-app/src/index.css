@@ -2388,16 +2388,16 @@ body {
 
 
 .row-item.is-due {
-  background: #FCEAF0;
-  border-color: #E39CB4;
+  background: color-mix(in srgb, var(--danger) 26%, var(--surface));
+  border-color: var(--danger);
 }
 
 .row-item.is-due:hover {
-  background: #F8DFE8;
+  background: color-mix(in srgb, var(--danger) 34%, var(--surface));
 }
 
 .row-item.is-due.is-open {
-  background: #F8DFE8;
+  background: color-mix(in srgb, var(--danger) 34%, var(--surface));
 }
 
 
@@ -2619,8 +2619,8 @@ body {
    WALLET — stronger visual grouping and page-specific hierarchy
    =============================================================== */
 .wallet-page {
-  --wallet-cream: color-mix(in srgb, var(--primary) 11%, var(--surface));
-  --wallet-line: color-mix(in srgb, var(--primary) 30%, var(--surface));
+  --wallet-cream: color-mix(in srgb, var(--primary) 24%, var(--surface));
+  --wallet-line: color-mix(in srgb, var(--primary) 60%, var(--surface));
   --wallet-ink: var(--ink);
   display: flex;
   flex-direction: column;
@@ -2632,10 +2632,10 @@ body {
   display: flex; align-items: center; gap: 9px;
   margin: 3px 0 14px; padding: 13px 16px;
   border: 1px solid var(--wallet-line); border-radius: 17px;
-  background: linear-gradient(110deg, color-mix(in srgb, var(--primary) 16%, var(--surface)) 0%, color-mix(in srgb, var(--primary) 11%, var(--surface)) 58%, color-mix(in srgb, var(--primary) 16%, var(--surface)) 100%);
+  background: linear-gradient(110deg, color-mix(in srgb, var(--primary) 34%, var(--surface)) 0%, color-mix(in srgb, var(--primary) 24%, var(--surface)) 58%, color-mix(in srgb, var(--primary) 34%, var(--surface)) 100%);
   color: var(--wallet-ink); font-size: 1.08rem; font-weight: 850;
 }
-.wallet-page > .view-title svg { color: var(--primary); }
+.wallet-page > .view-title svg { color: color-mix(in srgb, var(--primary) 60%, var(--ink)); }
 .wallet-page > .page-tabs { margin-bottom: 17px; }
 .wallet-page > .page-body { gap: 17px; }
 .wallet-page .card {
@@ -2649,10 +2649,10 @@ body {
 .wallet-page .section-head {
   display: flex; align-items: center; justify-content: space-between;
   gap: 12px; margin-bottom: 13px; padding-bottom: 12px;
-  border-bottom: 1px solid color-mix(in srgb, var(--primary) 30%, var(--surface));
+  border-bottom: 1px solid color-mix(in srgb, var(--primary) 60%, var(--surface));
 }
-.wallet-page .section-label { margin: 0; color: var(--primary); }
-.wallet-page .section-label svg { color: var(--primary); }
+.wallet-page .section-label { margin: 0; color: color-mix(in srgb, var(--primary) 60%, var(--ink)); }
+.wallet-page .section-label svg { color: color-mix(in srgb, var(--primary) 60%, var(--ink)); }
 .wallet-page .hint-text { margin: 0 0 15px; color: var(--ink-soft); font-size: .82rem; line-height: 1.5; }
 .wallet-page .view-title + .page-tabs { margin-top: 0; }
 
@@ -2660,16 +2660,16 @@ body {
 .wallet-page .goal-list { display: flex; flex-direction: column; gap: 12px; }
 .wallet-page .goal-item {
   position: relative; padding: 15px 15px 13px 18px;
-  border: 1px solid color-mix(in srgb, var(--primary) 30%, var(--surface)); border-radius: 16px;
-  background: color-mix(in srgb, var(--primary) 11%, var(--surface)); box-shadow: none; overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--primary) 60%, var(--surface)); border-radius: 16px;
+  background: color-mix(in srgb, var(--primary) 24%, var(--surface)); box-shadow: none; overflow: hidden;
 }
 .wallet-page .goal-item::before {
   content: ""; position: absolute; inset: 0 auto 0 0; width: 4px;
   background: var(--primary);
 }
-.wallet-page .goal-item:nth-child(3n + 2) { background: color-mix(in srgb, var(--accent) 11%, var(--surface)); border-color: color-mix(in srgb, var(--accent) 30%, var(--surface)); }
-.wallet-page .goal-item:nth-child(3n + 2)::before { background: var(--accent); }
-.wallet-page .goal-item:nth-child(3n) { background: color-mix(in srgb, var(--secondary) 11%, var(--surface)); border-color: color-mix(in srgb, var(--secondary) 30%, var(--surface)); }
+.wallet-page .goal-item:nth-child(3n + 2) { background: color-mix(in srgb, var(--mint) 24%, var(--surface)); border-color: color-mix(in srgb, var(--mint) 60%, var(--surface)); }
+.wallet-page .goal-item:nth-child(3n + 2)::before { background: var(--mint); }
+.wallet-page .goal-item:nth-child(3n) { background: color-mix(in srgb, var(--secondary) 24%, var(--surface)); border-color: color-mix(in srgb, var(--secondary) 60%, var(--surface)); }
 .wallet-page .goal-item:nth-child(3n)::before { background: var(--secondary); }
 .wallet-page .goal-head { display: flex; align-items: center; gap: 8px; margin-bottom: 13px; }
 .wallet-page .goal-rank {
@@ -2689,29 +2689,29 @@ body {
   color: var(--ink-soft); font-size: .75rem;
 }
 .wallet-page .goal-foot .money-field { min-width: 58px; width: 72px; }
-.wallet-page .goal-foot .money-field .cell-input { width: 100%; min-height: 32px; padding: 5px 7px; border: 1px solid color-mix(in srgb, var(--primary) 30%, var(--surface)); border-radius: 8px; background: var(--surface); font-weight: 800; }
+.wallet-page .goal-foot .money-field .cell-input { width: 100%; min-height: 32px; padding: 5px 7px; border: 1px solid color-mix(in srgb, var(--primary) 60%, var(--surface)); border-radius: 8px; background: var(--surface); font-weight: 800; }
 .wallet-page .goal-status { margin-left: auto; color: var(--ink-soft); font-size: .73rem; font-weight: 800; text-align: right; }
 .wallet-page .goal-status.is-done { color: var(--ink-soft); }
-.wallet-page .subsection-end { padding: 14px; border: 1px solid color-mix(in srgb, var(--primary) 30%, var(--surface)); border-radius: 14px; background: color-mix(in srgb, var(--primary) 11%, var(--surface)); }
+.wallet-page .subsection-end { padding: 14px; border: 1px solid color-mix(in srgb, var(--primary) 60%, var(--surface)); border-radius: 14px; background: color-mix(in srgb, var(--primary) 24%, var(--surface)); }
 .wallet-page .subsection-end .form-input { min-width: 0; background: var(--surface); }
 
 /* Summary tiles and grouped money data. */
 .wallet-page .stat-row { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 9px; margin: 14px 0; }
 .wallet-page .stat-tile {
-  min-width: 0; padding: 13px 11px; border: 1px solid color-mix(in srgb, var(--primary) 30%, var(--surface));
-  border-radius: 14px; background: color-mix(in srgb, var(--primary) 11%, var(--surface));
+  min-width: 0; padding: 13px 11px; border: 1px solid color-mix(in srgb, var(--primary) 60%, var(--surface));
+  border-radius: 14px; background: color-mix(in srgb, var(--primary) 24%, var(--surface));
 }
-.wallet-page .stat-tile:nth-child(2) { background: color-mix(in srgb, var(--accent) 11%, var(--surface)); border-color: color-mix(in srgb, var(--accent) 30%, var(--surface)); }
-.wallet-page .stat-tile:nth-child(3) { background: color-mix(in srgb, var(--secondary) 11%, var(--surface)); border-color: color-mix(in srgb, var(--secondary) 30%, var(--surface)); }
+.wallet-page .stat-tile:nth-child(2) { background: color-mix(in srgb, var(--mint) 24%, var(--surface)); border-color: color-mix(in srgb, var(--mint) 60%, var(--surface)); }
+.wallet-page .stat-tile:nth-child(3) { background: color-mix(in srgb, var(--secondary) 24%, var(--surface)); border-color: color-mix(in srgb, var(--secondary) 60%, var(--surface)); }
 .wallet-page .stat-label { margin-bottom: 5px; color: var(--ink-soft); font-size: .68rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
 .wallet-page .stat-value { color: var(--ink); font-size: clamp(.95rem, 3vw, 1.2rem); font-weight: 900; overflow-wrap: anywhere; }
 .wallet-page .scroll-chips { margin: 12px 0 15px; padding-bottom: 5px; }
 .wallet-page .scroll-chips .btn { border-radius: 999px; }
 .wallet-page .info-card {
-  margin: 13px 0; padding: 15px; border: 1px solid color-mix(in srgb, var(--primary) 30%, var(--surface));
-  border-radius: 15px; background: color-mix(in srgb, var(--primary) 11%, var(--surface));
+  margin: 13px 0; padding: 15px; border: 1px solid color-mix(in srgb, var(--primary) 60%, var(--surface));
+  border-radius: 15px; background: color-mix(in srgb, var(--primary) 24%, var(--surface));
 }
-.wallet-page .field-group { margin: 14px 0; padding: 15px; border: 1px solid color-mix(in srgb, var(--primary) 30%, var(--surface)); border-radius: 15px; background: color-mix(in srgb, var(--primary) 11%, var(--surface)); }
+.wallet-page .field-group { margin: 14px 0; padding: 15px; border: 1px solid color-mix(in srgb, var(--primary) 60%, var(--surface)); border-radius: 15px; background: color-mix(in srgb, var(--primary) 24%, var(--surface)); }
 .wallet-page .field-grid { gap: 12px; }
 .wallet-page .form-input, .wallet-page .cell-input { border-radius: 10px; }
 .wallet-page .card-heading { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; color: var(--wallet-ink); font-weight: 850; }
@@ -2721,24 +2721,24 @@ body {
 .wallet-page .bill-row,
 .wallet-page .debt-row,
 .wallet-page .recurring-item {
-  margin-top: 9px; padding: 12px; border: 1px solid color-mix(in srgb, var(--primary) 30%, var(--surface));
+  margin-top: 9px; padding: 12px; border: 1px solid color-mix(in srgb, var(--primary) 60%, var(--surface));
   border-radius: 14px; background: var(--surface); box-shadow: none;
 }
 .wallet-page .bill-row:first-child,
 .wallet-page .debt-row:first-child { margin-top: 0; }
-.wallet-page .bill-row.is-paid { background: color-mix(in srgb, var(--accent) 11%, var(--surface)); border-color: color-mix(in srgb, var(--accent) 30%, var(--surface)); }
-.wallet-page .bill-row.is-late { background: color-mix(in srgb, var(--danger) 11%, var(--surface)); border-color: color-mix(in srgb, var(--danger) 30%, var(--surface)); }
+.wallet-page .bill-row.is-paid { background: color-mix(in srgb, var(--mint) 24%, var(--surface)); border-color: color-mix(in srgb, var(--mint) 60%, var(--surface)); }
+.wallet-page .bill-row.is-late { background: color-mix(in srgb, var(--danger) 24%, var(--surface)); border-color: color-mix(in srgb, var(--danger) 60%, var(--surface)); }
 .wallet-page .bill-main, .wallet-page .debt-main { min-width: 0; }
 .wallet-page .bill-amount { flex: 0 0 auto; }
 .wallet-page .recurring-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
-.wallet-page .recurring-item .field-grid { padding: 12px; border-radius: 12px; background: color-mix(in srgb, var(--primary) 11%, var(--surface)); }
+.wallet-page .recurring-item .field-grid { padding: 12px; border-radius: 12px; background: color-mix(in srgb, var(--primary) 24%, var(--surface)); }
 .wallet-page .debt-row { display: flex; align-items: flex-start; gap: 10px; }
 .wallet-page .debt-fields { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin-top: 10px; }
-.wallet-page .debt-fields > div { min-width: 0; padding: 9px; border-radius: 10px; background: color-mix(in srgb, var(--primary) 11%, var(--surface)); }
-.wallet-page .choice-row { margin-top: 9px; padding: 13px; border: 1px solid color-mix(in srgb, var(--primary) 30%, var(--surface)); border-radius: 14px; background: color-mix(in srgb, var(--primary) 11%, var(--surface)); }
-.wallet-page .table-scroll { border: 1px solid color-mix(in srgb, var(--primary) 30%, var(--surface)); border-radius: 13px; overflow-x: auto; }
+.wallet-page .debt-fields > div { min-width: 0; padding: 9px; border-radius: 10px; background: color-mix(in srgb, var(--primary) 24%, var(--surface)); }
+.wallet-page .choice-row { margin-top: 9px; padding: 13px; border: 1px solid color-mix(in srgb, var(--primary) 60%, var(--surface)); border-radius: 14px; background: color-mix(in srgb, var(--primary) 24%, var(--surface)); }
+.wallet-page .table-scroll { border: 1px solid color-mix(in srgb, var(--primary) 60%, var(--surface)); border-radius: 13px; overflow-x: auto; }
 .wallet-page .data-table { background: var(--surface); }
-.wallet-page .form-panel.is-accent { margin: 12px 0; padding: 15px; border: 1px solid color-mix(in srgb, var(--primary) 30%, var(--surface)); border-radius: 15px; background: color-mix(in srgb, var(--primary) 11%, var(--surface)); }
+.wallet-page .form-panel.is-accent { margin: 12px 0; padding: 15px; border: 1px solid color-mix(in srgb, var(--primary) 60%, var(--surface)); border-radius: 15px; background: color-mix(in srgb, var(--primary) 24%, var(--surface)); }
 .wallet-page .alert { border-radius: 14px; }
 
 @media (max-width: 560px) {
