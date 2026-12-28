@@ -15,16 +15,16 @@
 
 .daily-planner-page .progress-row {
   display: flex; align-items: center; gap: 12px;
-  padding: 13px 16px; border: 1px solid color-mix(in srgb, var(--primary) 30%, var(--surface));
-  border-radius: 16px; background: color-mix(in srgb, var(--primary) 11%, var(--surface));
+  padding: 13px 16px; border: 1px solid color-mix(in srgb, var(--primary) 60%, var(--surface));
+  border-radius: 16px; background: color-mix(in srgb, var(--primary) 24%, var(--surface));
 }
-.daily-planner-page .progress { flex: 1; min-width: 0; height: 9px; border-radius: 99px; overflow: hidden; background: color-mix(in srgb, var(--primary) 16%, var(--surface)); }
+.daily-planner-page .progress { flex: 1; min-width: 0; height: 9px; border-radius: 99px; overflow: hidden; background: color-mix(in srgb, var(--primary) 34%, var(--surface)); }
 .daily-planner-page .progress-fill { height: 100%; border-radius: inherit; transition: width 220ms ease; }
 .daily-planner-page .progress-text { min-width: 38px; text-align: right; font-size: .82rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 .daily-planner-page .progress-row .btn { min-height: 32px; padding: 5px 11px; }
 
 .daily-planner-page .card {
-  padding: 0; overflow: hidden; border: 1px solid color-mix(in srgb, var(--primary) 30%, var(--surface));
+  padding: 0; overflow: hidden; border: 1px solid color-mix(in srgb, var(--primary) 60%, var(--surface));
   border-radius: 19px; background: var(--surface);
   box-shadow: 0 4px 16px rgba(61,43,31,.055);
 }
@@ -35,30 +35,30 @@
 .daily-planner-page .daily-checklist-heading {
   display: flex; align-items: center; justify-content: space-between;
   margin: 0 0 17px; padding-bottom: 13px;
-  border-bottom: 1px solid color-mix(in srgb, var(--primary) 30%, var(--surface));
+  border-bottom: 1px solid color-mix(in srgb, var(--primary) 60%, var(--surface));
   color: var(--ink); font-size: .95rem; font-weight: 800;
   letter-spacing: .01em;
 }
 .daily-planner-page .task-total {
   padding: 5px 10px; border-radius: 99px;
-  background: color-mix(in srgb, var(--primary) 16%, var(--surface)); color: var(--ink-soft);
+  background: color-mix(in srgb, var(--primary) 34%, var(--surface)); color: var(--ink-soft);
   font-size: .72rem; font-weight: 750; letter-spacing: 0;
 }
 
 .daily-planner-page .group-list { display: flex; flex-direction: column; gap: 13px; }
 .daily-planner-page .time-block {
-  padding: 14px; border: 1px solid color-mix(in srgb, var(--primary) 30%, var(--surface)); border-radius: 16px;
+  padding: 14px; border: 1px solid color-mix(in srgb, var(--primary) 60%, var(--surface)); border-radius: 16px;
   background: var(--surface);
 }
-.daily-planner-page .time-block-morning { background: color-mix(in srgb, var(--primary) 11%, var(--surface)); border-color: color-mix(in srgb, var(--primary) 30%, var(--surface)); }
-.daily-planner-page .time-block-afternoon { background: color-mix(in srgb, var(--primary) 11%, var(--surface)); border-color: color-mix(in srgb, var(--accent) 30%, var(--surface)); }
-.daily-planner-page .time-block-evening { background: color-mix(in srgb, var(--primary) 11%, var(--surface)); border-color: color-mix(in srgb, var(--primary) 30%, var(--surface)); }
-.daily-planner-page .time-block-anytime { background: color-mix(in srgb, var(--primary) 11%, var(--surface)); border-color: color-mix(in srgb, var(--primary) 30%, var(--surface)); }
+.daily-planner-page .time-block-morning { background: color-mix(in srgb, var(--primary) 24%, var(--surface)); border-color: color-mix(in srgb, var(--primary) 60%, var(--surface)); }
+.daily-planner-page .time-block-afternoon { background: color-mix(in srgb, var(--primary) 24%, var(--surface)); border-color: color-mix(in srgb, var(--sky) 60%, var(--surface)); }
+.daily-planner-page .time-block-evening { background: color-mix(in srgb, var(--secondary) 24%, var(--surface)); border-color: color-mix(in srgb, var(--secondary) 60%, var(--surface)); }
+.daily-planner-page .time-block-anytime { background: color-mix(in srgb, var(--primary) 24%, var(--surface)); border-color: color-mix(in srgb, var(--primary) 60%, var(--surface)); }
 
 .daily-planner-page .group-label {
   display: flex; align-items: center; gap: 9px;
   margin: 0 0 10px; padding: 0 2px 9px;
-  border-bottom: 1px solid color-mix(in srgb, var(--primary) 30%, var(--surface));
+  border-bottom: 1px solid color-mix(in srgb, var(--primary) 60%, var(--surface));
   color: var(--ink); font-size: .84rem; font-weight: 800;
   letter-spacing: .015em;
 }
@@ -72,7 +72,7 @@
 .daily-planner-page .row-item {
   display: flex; align-items: center; gap: 9px;
   min-height: 52px; padding: 9px 10px;
-  border: 1px solid color-mix(in srgb, var(--primary) 30%, var(--surface)); border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--primary) 60%, var(--surface)); border-radius: 12px;
   background: var(--surface); box-shadow: none;
 }
 .daily-planner-page .row-item::before { display: none; }
@@ -91,14 +91,14 @@
 
 .daily-planner-page .task-composer {
   margin-top: 20px; padding: 16px;
-  border: 1px dashed color-mix(in srgb, var(--primary) 30%, var(--surface)); border-radius: 16px;
-  background: color-mix(in srgb, var(--primary) 11%, var(--surface));
+  border: 1px dashed color-mix(in srgb, var(--primary) 60%, var(--surface)); border-radius: 16px;
+  background: color-mix(in srgb, var(--primary) 24%, var(--surface));
 }
 .daily-planner-page .composer-heading {
   display: flex; flex-direction: column; gap: 3px; margin-bottom: 11px;
 }
 .daily-planner-page .composer-kicker {
-  color: var(--primary); font-size: .68rem; font-weight: 850; letter-spacing: .11em;
+  color: color-mix(in srgb, var(--primary) 60%, var(--ink)); font-size: .68rem; font-weight: 850; letter-spacing: .11em;
 }
 .daily-planner-page .composer-hint { color: var(--ink-soft); font-size: .78rem; }
 .daily-planner-page .add-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 0; }
@@ -113,12 +113,12 @@
 }
 .daily-planner-page .chip-icon { width: 19px; height: 19px; object-fit: contain; }
 
-.daily-planner-page .subsection { margin-top: 18px; padding-top: 15px; border-top: 1px solid color-mix(in srgb, var(--primary) 30%, var(--surface)); }
-.daily-planner-page .scheduled-section { margin-top: 18px; padding: 15px; border: 1px solid color-mix(in srgb, var(--primary) 30%, var(--surface)); border-radius: 15px; background: color-mix(in srgb, var(--primary) 11%, var(--surface)); }
+.daily-planner-page .subsection { margin-top: 18px; padding-top: 15px; border-top: 1px solid color-mix(in srgb, var(--primary) 60%, var(--surface)); }
+.daily-planner-page .scheduled-section { margin-top: 18px; padding: 15px; border: 1px solid color-mix(in srgb, var(--primary) 60%, var(--surface)); border-radius: 15px; background: color-mix(in srgb, var(--primary) 24%, var(--surface)); }
 .daily-planner-page .scheduled-section .section-label { margin-bottom: 10px; }
 .daily-planner-page .row-item.is-scheduled { background: var(--surface); }
 .daily-planner-page .panel-item {
-  padding: 15px; border: 1px solid color-mix(in srgb, var(--primary) 30%, var(--surface)); border-radius: 15px;
+  padding: 15px; border: 1px solid color-mix(in srgb, var(--primary) 60%, var(--surface)); border-radius: 15px;
   background: var(--surface); box-shadow: none;
 }
 .daily-planner-page .panel-item + .panel-item { margin-top: 9px; }
@@ -127,7 +127,7 @@
 .daily-planner-page .action-row,
 .daily-planner-page .form-actions { display: flex; align-items: center; gap: 15px; flex-wrap: wrap; margin-top: 11px; }
 .daily-planner-page .action-row .text-btn { font-size: .79rem; }
-.daily-planner-page .note-box { margin-top: 10px; padding: 10px 12px; border-radius: 11px; background: color-mix(in srgb, var(--primary) 11%, var(--surface)); font-size: .83rem; }
+.daily-planner-page .note-box { margin-top: 10px; padding: 10px 12px; border-radius: 11px; background: color-mix(in srgb, var(--primary) 24%, var(--surface)); font-size: .83rem; }
 .daily-planner-page .scroll-box { max-height: 260px; overflow-y: auto; }
 .daily-planner-page .link-btn { font-size: .82rem; }
 .daily-planner-page .stack { gap: 9px; }
@@ -147,3 +147,15 @@
 @media (prefers-reduced-motion: reduce) {
   .daily-planner-page .progress-fill { transition: none; }
 }
+
+/* Overdue / due chores must stand out over the page's row style. */
+.daily-planner-page .row-item.is-due {
+  background: color-mix(in srgb, var(--danger) 26%, var(--surface));
+  border: 2px solid var(--danger);
+}
+
+/* One theme color per time block. */
+.daily-planner-page .time-block-morning { background: color-mix(in srgb, var(--primary) 30%, var(--surface)); border-color: color-mix(in srgb, var(--primary) 65%, var(--surface)); }
+.daily-planner-page .time-block-afternoon { background: color-mix(in srgb, var(--mint) 30%, var(--surface)); border-color: color-mix(in srgb, var(--mint) 65%, var(--surface)); }
+.daily-planner-page .time-block-evening { background: color-mix(in srgb, var(--secondary) 30%, var(--surface)); border-color: color-mix(in srgb, var(--secondary) 65%, var(--surface)); }
+.daily-planner-page .time-block-anytime { background: color-mix(in srgb, var(--sky) 30%, var(--surface)); border-color: color-mix(in srgb, var(--sky) 65%, var(--surface)); }
