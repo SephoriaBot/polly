@@ -17,6 +17,7 @@ import CheckMark from '../components/CheckMark';
 import { useToast } from '../hooks/useToast';
 import PageTitleLogo from "../components/PageTitleLogo";
 import PollyLoading from '../components/PollyLoading';
+import './DailyPlanner.css';
 
 interface DailyTask {
   id: string;
@@ -445,7 +446,7 @@ setNewTaskSlot('anytime');
   const groupedTasks = groupBySlot(sortedTasks);
 
   return (
-    <div>
+    <div className="daily-planner-page">
       {sparks.map(spark => (
         <SparkParticle key={spark.id} x={spark.x} y={spark.y} color={spark.color} />
       ))}
