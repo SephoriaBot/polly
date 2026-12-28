@@ -174,9 +174,9 @@ export default function Dashboard({ onNavigate }: { onNavigate?: (page: string, 
               {focuses.length === 0 && !addingFocus ? (
                 <EmptyState image={emptyDash} message="No focuses yet." size={70} />
               ) : (
-                <div className="row-list">
+                <div className="row-list focus-list">
                   {sortedFocuses.map(f => (
-                    <div key={f.id} className={`row-item${f.completed ? ' is-done' : ''}`}>
+                    <div key={f.id} className={`row-item${f.completed ? ' is-done' : ''}${f.priority ? ' is-priority' : ''}`}>
                       <button
                         className="row-check"
                         onClick={() => toggleFocus(f)}
