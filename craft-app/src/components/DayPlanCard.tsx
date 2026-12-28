@@ -175,8 +175,8 @@ export default function DayPlanCard({
           className="pkg-anim"
           style={{
             position: 'relative',
-            width: 170,
-            height: 150,
+            width: 132,
+            height: 116,
             animation: shaking ? 'pkgShake 0.42s ease-in-out' : 'none',
           }}
         >
@@ -214,8 +214,8 @@ export default function DayPlanCard({
           />
         </div>
 
-        <div style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--ink)' }}>Today's plan</div>
-        <div style={{ fontSize: '0.72rem', color: 'var(--ink-muted)' }}>
+        <div style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--ink)' }}>Today's plan</div>
+        <div style={{ fontSize: '0.7rem', color: 'var(--ink-muted)' }}>
           {allDone ? (open ? 'All done! · tap to close' : 'All done! · tap to look back') : open ? `${doneCount}/${items.length} done` : `${doneCount}/${items.length} done · tap to open`}
         </div>
       </button>

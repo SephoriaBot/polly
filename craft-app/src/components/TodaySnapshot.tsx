@@ -234,29 +234,14 @@ export default function TodaySnapshot({ onNavigate }: { onNavigate?: (page: stri
   }
 
   return (
-    <div
-      style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-        gap: 10,
-      }}
-    >
+    <div className="snapshot-grid">
       <style>{BADGE_CSS}</style>
       {rows.map(row => (
         <button
           key={row.key}
           onClick={() => onNavigate?.(row.page, row.tab)}
-          style={{
-            aspectRatio: '1 / 1',
-            display: 'flex', flexDirection: 'column',
-            alignItems: 'center', justifyContent: 'center',
-            gap: 8, textAlign: 'center',
-            background: row.empty ? 'var(--blush)' : 'var(--white)',
-            border: `1.5px solid ${row.empty ? 'var(--pink-light)' : 'var(--border)'}`,
-            borderRadius: 22, padding: 12, cursor: onNavigate ? 'pointer' : 'default',
-            width: '100%', fontFamily: 'inherit', position: 'relative',
-            transition: 'transform 0.15s ease',
-          }}
+          className={`snapshot-card${row.empty ? ' is-empty' : ''}`}
+          type="button"
         >
           {!row.empty && row.count != null && row.count > 0 && (
             <span className="snapshot-badge" aria-label={`${row.count} to do`}>
@@ -264,23 +249,11 @@ export default function TodaySnapshot({ onNavigate }: { onNavigate?: (page: stri
               <span className="snapshot-badge-num">{row.count > 99 ? '99+' : row.count}</span>
             </span>
           )}
-          <Icon name={row.icon} size={46} style={{ opacity: row.empty ? 0.55 : 1, flexShrink: 0 }} />
-          <div style={{
-            fontSize: '0.8rem', fontWeight: 700, lineHeight: 1.25,
-            color: row.empty ? 'var(--ink-muted)' : 'var(--ink)',
-            display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
-          }}>
-            {row.label}
-          </div>
-          {row.detail && (
-            <div style={{
-              fontSize: '0.7rem', lineHeight: 1.25, color: 'var(--ink-muted)',
-              display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
-              maxWidth: '100%',
-            }}>
-              {row.detail}
-            </div>
-          )}
+          <span className="snapshot-card-icon"><Icon name={row.icon} size={30} style={{ opacity: row.empty ? 0.6 : 1, flexShrink: 0 }} /></span>
+          <span className="snapshot-card-copy">
+            <span className="snapshot-card-title">{row.label}</span>
+            {row.detail && <span className="snapshot-card-detail">{row.detail}</span>}
+          </span>
         </button>
       ))}
     </div>
