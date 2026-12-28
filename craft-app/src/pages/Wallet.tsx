@@ -176,16 +176,22 @@ function fmt(n: number) {
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n);
 }
 
+// A due day past the end of the month counts as the month's last day
+// (31 becomes 28 in February, 29 in a leap year).
+function clampDay(day: number, month: number, year: number) {
+  return Math.min(Math.max(1, day), new Date(year, month, 0).getDate());
+}
+
 function isLate(dueDay: number, month: number, year: number, paid: boolean) {
   if (paid) return false;
   const today = new Date();
-  const due = new Date(year, month - 1, dueDay + 1);
+  const due = new Date(year, month - 1, clampDay(dueDay, month, year) + 1);
   return today >= due;
 }
 
 function daysUntilDue(dueDay: number, month: number, year: number) {
   const today = new Date();
-  const due = new Date(year, month - 1, dueDay);
+  const due = new Date(year, month - 1, clampDay(dueDay, month, year));
   return Math.ceil((due.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
 }
 
@@ -261,6 +267,7 @@ const [budget, setBudget] = useState<Budget>({ take_home: 0, fixed_expenses: 0, 
   const [, setLoading] = useState(true);
   const [debtCategory, setDebtCategory] = useState<string>("All");
   const [showBillForm, setShowBillForm] = useState(false);
+  const [showPaidBills, setShowPaidBills] = useState(false);
   const [billsTab, setBillsTab] = useState<"month" | "recurring">("month");
   const [newBill, setNewBill] = useState({
     name: "", amount: "", due_day: "", recurring: true,
@@ -381,7 +388,17 @@ const [budget, setBudget] = useState<Budget>({ take_home: 0, fixed_expenses: 0, 
         if (paymentData) {
           const stalePaymentIds = paymentData.filter((p: BillPayment) => isPastMonth(p.month, p.year)).map((p: BillPayment) => p.id).filter(Boolean);
           if (stalePaymentIds.length > 0) supabase.from("bill_payments").delete().in("id", stalePaymentIds);
-          setPayments(paymentData.filter((p: BillPayment) => !isPastMonth(p.month, p.year)));
+          // Repair saved dates that spilled into the next month (e.g. Feb 30 -> Mar 2).
+          const kept: BillPayment[] = paymentData
+            .filter((p: BillPayment) => !isPastMonth(p.month, p.year))
+            .map((p: BillPayment) => {
+              const monthKey = `${p.year}-${String(p.month).padStart(2, "0")}`;
+              if (!p.due_date || !p.due_day || p.due_date.startsWith(monthKey)) return p;
+              const due_date = isoDate(new Date(p.year, p.month - 1, clampDay(p.due_day, p.month, p.year)));
+              supabase.from("bill_payments").update({ due_date }).eq("id", p.id).then(() => {});
+              return { ...p, due_date };
+            });
+          setPayments(kept);
         }
 
         if (walletSettingsData) {
@@ -508,10 +525,11 @@ const [budget, setBudget] = useState<Budget>({ take_home: 0, fixed_expenses: 0, 
           for (const { month, year } of availableMonths) {
             const exists = payments.some(p => p.bill_id === bill.id && p.month === month && p.year === year);
             if (!exists) {
-              const dueDate = new Date(year, month - 1, bill.due_day);
+              const dueDay = clampDay(bill.due_day, month, year);
+              const dueDate = new Date(year, month - 1, dueDay);
               const newPayment: BillPayment = {
                 bill_id: bill.id, month, year, paid: false,
-                name: bill.name, amount: bill.amount, due_day: bill.due_day,
+                name: bill.name, amount: bill.amount, due_day: dueDay,
                 due_date: isoDate(dueDate),
               };
               const { data } = await supabase.from("bill_payments").insert(newPayment).select().single();
@@ -606,7 +624,7 @@ const [budget, setBudget] = useState<Budget>({ take_home: 0, fixed_expenses: 0, 
 
       const dueDay = payment?.due_day ?? bill.due_day;
 
-      if (dueDay === todayDay) {
+      if (clampDay(dueDay, todayMonth, todayYear) === todayDay) {
         todayBills.push({
           id: bill.id,
           name: payment?.name ?? bill.name,
@@ -616,7 +634,7 @@ const [budget, setBudget] = useState<Budget>({ take_home: 0, fixed_expenses: 0, 
     } else if (
       bill.bill_month === todayMonth &&
       bill.bill_year === todayYear &&
-      bill.due_day === todayDay
+      clampDay(bill.due_day, todayMonth, todayYear) === todayDay
     ) {
       const payment = payments.find(p => p.bill_id === bill.id);
       if (!payment?.paid) {
@@ -1184,9 +1202,13 @@ const [budget, setBudget] = useState<Budget>({ take_home: 0, fixed_expenses: 0, 
       }
     });
 
-    return rows.sort((a, b) => a.due_day - b.due_day);
+    return rows
+      .map(r => ({ ...r, due_day: clampDay(r.due_day, selectedMonth, selectedYear) }))
+      .sort((a, b) => a.due_day - b.due_day);
   }, [bills, payments, selectedMonth, selectedYear]);
 
+  const unpaidBills = monthBills.filter(b => !b.paid);
+  const paidBills = monthBills.filter(b => b.paid);
   const urgentBills = monthBills.filter(b => !b.paid && b.days <= 7 && b.days >= 0);
   const totalMonthlyBills = monthBills.reduce((s, b) => s + b.amount, 0);
   const paidTotal = monthBills.filter(b => b.paid).reduce((s, b) => s + b.amount, 0);
@@ -1247,17 +1269,15 @@ async function updateMonthBill(
   field: "name" | "amount" | "due_day",
   value: string | number
 ) {
+  if (field === "due_day") value = clampDay(Number(value), selectedMonth, selectedYear);
+
   if (bill.recurring) {
     const updates: Record<string, any> = { [field]: value };
 
     // Keep the canonical payment date synchronized with the edited day.
     if (field === "due_day" && bill.frequency_unit !== "week") {
-      const day = Number(value);
-      const lastDay = new Date(selectedYear, selectedMonth, 0).getDate();
-      const safeDay = Math.min(Math.max(1, day), lastDay);
-
       updates.due_date = isoDate(
-        new Date(selectedYear, selectedMonth - 1, safeDay)
+        new Date(selectedYear, selectedMonth - 1, Number(value))
       );
     }
 
@@ -1411,7 +1431,9 @@ async function updateMonthBill(
     const interval = Math.max(1, parseInt(newBill.frequency_interval) || 1);
     const due_day = isWeekly
       ? parseInt(newBill.anchor_date.split("-")[2], 10)
-      : parseInt(newBill.due_day);
+      : newBill.recurring
+        ? Math.min(31, Math.max(1, parseInt(newBill.due_day) || 1))
+        : clampDay(parseInt(newBill.due_day) || 1, selectedMonth, selectedYear);
 
     const bill: Bill = {
       id: nextBillId,
@@ -1506,6 +1528,50 @@ async function updateMonthBill(
     setPayments(prev => prev.map(p => (isUpcomingUnpaid(p) ? { ...p, ...buildUpdate(p) } : p)));
     await Promise.all(
       affected.map(p => supabase.from("bill_payments").update(buildUpdate(p)).eq("id", p.id))
+    );
+  }
+
+  function renderBillRow(b: typeof monthBills[0]) {
+    return (
+                      <div key={b.paymentId ?? `${b.id}-fallback`} className={`bill-row${b.late ? " is-late" : b.paid ? " is-paid" : ""}`}>
+                        <button
+                          className="row-check"
+                          onClick={() => togglePaid(b)}
+                          aria-label={b.paid ? "Mark not paid" : "Mark paid"}
+                        >
+                          <CheckMark completed={b.paid} size={24} />
+                        </button>
+
+                        <div className="bill-main">
+                          <EditableCell value={b.name} onChange={v => updateMonthBill(b, "name", v)} type="text" className="cell-input is-bold" />
+                          <div className="bill-sub">
+                            <span className="inline-label">Due day</span>
+                            <div className="mini-field">
+                              <EditableCell value={b.due_day} onChange={v => updateMonthBill(b, "due_day", parseInt(v) || 1)} />
+                            </div>
+                            {b.paid
+                              ? <span className="badge badge-green">PAID</span>
+                              : b.late ? <span className="badge badge-late">LATE</span>
+                              : b.days === 0 ? <span className="badge badge-lavender">DUE TODAY</span>
+                              : b.days <= 3 ? <span className="badge badge-lavender">DUE SOON</span>
+                              : <span className="badge badge-pink">{b.days}d away</span>}
+                          </div>
+                          {b.recurring && b.frequency_unit === "week" && (
+                            <div className="row-meta">{frequencyLabel(b.frequency_unit, b.frequency_interval)}</div>
+                          )}
+                        </div>
+
+                        <div className="bill-amount">
+                          <span className="inline-label">$</span>
+                          <EditableCell value={b.amount} onChange={v => updateMonthBill(b, "amount", parseFloat(v) || 0)} />
+                        </div>
+
+                        {!b.recurring && (
+                          <button className="row-icon-btn" onClick={() => removeBill(b.id)} aria-label="Delete bill">
+                            <Icon name="icon-trash2" size={22} />
+                          </button>
+                        )}
+                      </div>
     );
   }
 
@@ -2414,49 +2480,35 @@ async function updateMonthBill(
                     No bills this month — add one in the Recurring tab.
                   </div>
                 ) : (
-                  <div className="row-list">
-                    {monthBills.map(b => (
-                      <div key={b.paymentId ?? `${b.id}-fallback`} className={`bill-row${b.late ? " is-late" : b.paid ? " is-paid" : ""}`}>
-                        <button
-                          className="row-check"
-                          onClick={() => togglePaid(b)}
-                          aria-label={b.paid ? "Mark not paid" : "Mark paid"}
-                        >
-                          <CheckMark completed={b.paid} size={24} />
-                        </button>
-
-                        <div className="bill-main">
-                          <EditableCell value={b.name} onChange={v => updateMonthBill(b, "name", v)} type="text" className="cell-input is-bold" />
-                          <div className="bill-sub">
-                            <span className="inline-label">Due day</span>
-                            <div className="mini-field">
-                              <EditableCell value={b.due_day} onChange={v => updateMonthBill(b, "due_day", parseInt(v) || 1)} />
-                            </div>
-                            {b.paid
-                              ? <span className="badge badge-green">PAID</span>
-                              : b.late ? <span className="badge badge-late">LATE</span>
-                              : b.days === 0 ? <span className="badge badge-lavender">DUE TODAY</span>
-                              : b.days <= 3 ? <span className="badge badge-lavender">DUE SOON</span>
-                              : <span className="badge badge-pink">{b.days}d away</span>}
-                          </div>
-                          {b.recurring && b.frequency_unit === "week" && (
-                            <div className="row-meta">{frequencyLabel(b.frequency_unit, b.frequency_interval)}</div>
-                          )}
-                        </div>
-
-                        <div className="bill-amount">
-                          <span className="inline-label">$</span>
-                          <EditableCell value={b.amount} onChange={v => updateMonthBill(b, "amount", parseFloat(v) || 0)} />
-                        </div>
-
-                        {!b.recurring && (
-                          <button className="row-icon-btn" onClick={() => removeBill(b.id)} aria-label="Delete bill">
-                            <Icon name="icon-trash2" size={22} />
-                          </button>
-                        )}
+                  <>
+                    {unpaidBills.length === 0 ? (
+                      <p className="hint-text">All paid for {MONTH_NAMES[selectedMonth - 1]}.</p>
+                    ) : (
+                      <div className="row-list">
+                        {unpaidBills.map(renderBillRow)}
                       </div>
-                    ))}
-                  </div>
+                    )}
+
+                    {paidBills.length > 0 && (
+                      <>
+                        <button
+                          type="button"
+                          className="link-btn"
+                          style={{ marginTop: 14 }}
+                          aria-expanded={showPaidBills}
+                          onClick={() => setShowPaidBills(v => !v)}
+                        >
+                          <Icon name={showPaidBills ? "icon-chevronup" : "icon-chevrondown"} size={12} />
+                          Paid ({paidBills.length})
+                        </button>
+                        {showPaidBills && (
+                          <div className="row-list" style={{ maxHeight: 320, overflowY: "auto", marginTop: 10 }}>
+                            {paidBills.map(renderBillRow)}
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </>
                 )}
               </div>
             </div>

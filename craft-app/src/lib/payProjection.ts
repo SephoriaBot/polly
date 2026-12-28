@@ -6,6 +6,12 @@
 
 import { supabase } from './supabase.js';
 
+// A due day past the end of the month counts as the month's last day
+// (31 becomes 28 in February, 29 in a leap year).
+function clampDay(day: number, month: number, year: number) {
+  return Math.min(Math.max(1, day), new Date(year, month, 0).getDate());
+}
+
 export interface ProjBill {
   id: number;
   name: string;
@@ -162,7 +168,7 @@ export function buildBillsByDate(bills: ProjBill[], payments: ProjPayment[], all
             });
             return;
           }
-          const dueDate = new Date(y, m - 1, bill.due_day);
+          const dueDate = new Date(y, m - 1, clampDay(bill.due_day, m, y));
           const dKey = dateKey(dueDate);
           if (!map[dKey]) map[dKey] = [];
           map[dKey].push({ id: bill.id, name: bill.name, amount: bill.amount });
@@ -174,7 +180,7 @@ export function buildBillsByDate(bills: ProjBill[], payments: ProjPayment[], all
           const effectiveDueDay = payment.due_day ?? bill.due_day;
           const amount = payment.amount ?? bill.amount;
           const name = payment.name ?? bill.name;
-          const dueDate = payment.due_date ? new Date(payment.due_date + "T00:00:00") : new Date(y, m - 1, effectiveDueDay);
+          const dueDate = payment.due_date ? new Date(payment.due_date + "T00:00:00") : new Date(y, m - 1, clampDay(effectiveDueDay, m, y));
           const dKey = dateKey(dueDate);
           if (!map[dKey]) map[dKey] = [];
           map[dKey].push({ id: bill.id, name, amount });
@@ -184,7 +190,7 @@ export function buildBillsByDate(bills: ProjBill[], payments: ProjPayment[], all
       const payment = payments.find(p => p.bill_id === bill.id && p.month === bill.bill_month && p.year === bill.bill_year);
       const paid = payment?.paid ?? false;
       if (paid) return;
-      const dueDate = new Date(bill.bill_year, bill.bill_month - 1, bill.due_day);
+      const dueDate = new Date(bill.bill_year, bill.bill_month - 1, clampDay(bill.due_day, bill.bill_month, bill.bill_year));
       const dKey = dateKey(dueDate);
       if (!map[dKey]) map[dKey] = [];
       map[dKey].push({ id: bill.id, name: bill.name, amount: bill.amount });

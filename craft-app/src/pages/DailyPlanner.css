@@ -113,6 +113,24 @@
 }
 .daily-planner-page .chip-icon { width: 19px; height: 19px; object-fit: contain; }
 
+/* Chips: outlined when off, filled when selected, no lifting on tap. */
+.daily-planner-page .chip-row .chip.btn-ghost {
+  background: var(--surface);
+  color: var(--ink);
+  border: 2px solid color-mix(in srgb, var(--primary) 45%, var(--surface));
+  box-shadow: none;
+}
+.daily-planner-page .chip-row .chip.btn-primary {
+  background: color-mix(in srgb, var(--primary) 55%, var(--ink));
+  color: var(--surface);
+  border: 2px solid color-mix(in srgb, var(--primary) 55%, var(--ink));
+  box-shadow: none;
+}
+.daily-planner-page .chip-row .chip:hover:not(:disabled),
+.daily-planner-page .chip-row .chip:active:not(:disabled) {
+  transform: none;
+}
+
 .daily-planner-page .subsection { margin-top: 18px; padding-top: 15px; border-top: 1px solid color-mix(in srgb, var(--primary) 60%, var(--surface)); }
 .daily-planner-page .scheduled-section { margin-top: 18px; padding: 15px; border: 1px solid color-mix(in srgb, var(--primary) 60%, var(--surface)); border-radius: 15px; background: color-mix(in srgb, var(--primary) 24%, var(--surface)); }
 .daily-planner-page .scheduled-section .section-label { margin-bottom: 10px; }

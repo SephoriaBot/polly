@@ -194,7 +194,7 @@ function monthlyFallbackDate(
     new Date(
       year,
       month - 1,
-      dueDay
+      Math.min(dueDay, new Date(year, month, 0).getDate())
     )
   );
 }

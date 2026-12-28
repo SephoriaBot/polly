@@ -67,7 +67,7 @@ export default function PollyInteraction({ today, saving, onInteract, onReact }:
               <span className="polly-activity-icon" aria-hidden="true">{activity.icon}</span>
               <span className="polly-activity-copy">
                 <strong>{activity.title}</strong>
-                <small>{completed ? 'Done today.' : activity.description}</small>
+                {completed && <small>Done today.</small>}
               </span>
               <span className="polly-activity-reward">
                 {busy ? 'Saving…' : completed ? 'Done ✓' : activity.reward}
