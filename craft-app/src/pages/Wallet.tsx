@@ -1650,7 +1650,7 @@ async function updateMonthBill(
   ];
 
   return (
-    <div>
+    <div className="wallet-page">
       {showConfetti && <Confetti />}
 
       <div className="page-header">
