@@ -1,16 +1,27 @@
 
-// Polly's own corner of the app: mood, daily moments, postcards, closet and keepsakes.
+import { useState } from 'react';
 import Polly from './Polly';
 import MoodBar from './MoodBar';
 import Postcards from './Postcards';
 import PollyThings from './PollyThings';
+import PollyInteraction from './PollyInteraction';
+import PollyThought from './PollyThought';
+import PollyBondCard from './PollyBondCard';
 import './PollyPanel.css';
+
 import { useMood } from '../lib/useMood';
 import { usePostcards } from '../lib/usePostcards';
+import { usePollyBond } from '../lib/usePollyBond';
 
 export default function PollyPanel() {
   const mood = useMood('panel');
   const postcards = usePostcards(mood?.trips);
+  const bond = usePollyBond();
+
+  const [reaction, setReaction] = useState<{
+    mood: 'love' | 'happy' | 'cheering';
+    until: number;
+  } | null>(null);
 
   const happiness =
     !mood || mood.value < 35
@@ -27,10 +38,20 @@ export default function PollyPanel() {
         ? "It's nice having you around. What shall we do today?"
         : "I'm so happy you're here! Today feels like a wonderful day!";
 
+  const reactToPolly = (newMood: 'love' | 'happy' | 'cheering') => {
+    const until = Date.now() + 2200;
+
+    setReaction({ mood: newMood, until });
+
+    window.setTimeout(() => {
+      setReaction(current =>
+        current && current.until === until ? null : current
+      );
+    }, 2300);
+  };
+
   return (
     <div className="page-body polly-panel">
-
-      {/* Page introduction */}
       <header className="polly-panel-header">
         <div>
           <span className="polly-eyebrow">YOUR LITTLE WORLD</span>
@@ -39,11 +60,13 @@ export default function PollyPanel() {
         </div>
       </header>
 
-      {/* Polly's home */}
       <section className="polly-home">
         {!postcards.away && (
           <div className="polly-home-character">
-            <Polly mood={happiness} size="large" />
+            <Polly
+              mood={reaction?.mood ?? happiness}
+              size="large"
+            />
           </div>
         )}
 
@@ -60,7 +83,20 @@ export default function PollyPanel() {
         )}
       </section>
 
-      {/* Daily moments */}
+      <section className="polly-daily">
+        <div className="polly-section-heading">
+          <div>
+            <span className="polly-eyebrow">YOUR FRIENDSHIP</span>
+            <h2>Growing closer</h2>
+          </div>
+        </div>
+
+        <PollyBondCard
+          bond={bond.bond}
+          loading={bond.loading}
+        />
+      </section>
+
       <section className="polly-daily">
         <div className="polly-section-heading">
           <div>
@@ -69,22 +105,19 @@ export default function PollyPanel() {
           </div>
         </div>
 
-        <div className="polly-daily-grid">
-          <div className="polly-moment-card">
-            <span className="polly-moment-icon">♡</span>
-            <h3>Check in</h3>
-            <p>See how Polly is feeling today.</p>
-          </div>
+        <PollyThought
+          moodValue={mood?.value}
+          trips={mood?.trips}
+        />
 
-          <div className="polly-moment-card">
-            <span className="polly-moment-icon">✧</span>
-            <h3>Little memories</h3>
-            <p>Look back on your adventures together.</p>
-          </div>
-        </div>
+        <PollyInteraction
+          today={bond.today}
+          saving={bond.saving}
+          onInteract={bond.interact}
+          onReact={reactToPolly}
+        />
       </section>
 
-      {/* Adventures and memories */}
       <section className="polly-section">
         <div className="polly-section-heading">
           <div>
@@ -97,7 +130,6 @@ export default function PollyPanel() {
         <Postcards {...postcards} />
       </section>
 
-      {/* Closet and keepsakes */}
       <section className="polly-section">
         <div className="polly-section-heading">
           <div>
@@ -112,7 +144,6 @@ export default function PollyPanel() {
           away={postcards.away}
         />
       </section>
-
     </div>
   );
 }
