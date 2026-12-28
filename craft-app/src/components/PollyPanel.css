@@ -7,6 +7,13 @@
   padding-bottom: 48px;
 }
 
+.polly-daily {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  min-width: 0;
+}
+
 .polly-panel-header {
   padding: 8px 2px 0;
 }
@@ -222,7 +229,8 @@
 .polly-section { min-width: 0; }
 
 @media (max-width: 420px) {
-  .polly-panel { gap: 22px; }
+  .polly-panel,
+  .polly-daily { gap: 22px; }
   .polly-home { padding: 23px 15px 19px; }
   .polly-feature, .polly-bond-card, .polly-thought-card { padding: 15px; }
   .polly-activity { gap: 8px; padding: 10px; }

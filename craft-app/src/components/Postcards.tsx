@@ -33,7 +33,6 @@ export default function Postcards({ cards, away, open }: Props) {
   return (
     <section>
       <div className="section-head">
-        <div className="section-label">Postcards</div>
         {home.length > 0 && (
           <button className="pill-btn" onClick={() => (card ? setOpenId(null) : show(home[home.length - 1]))}>
             {card ? 'Close' : `Scrapbook (${home.length})`}
