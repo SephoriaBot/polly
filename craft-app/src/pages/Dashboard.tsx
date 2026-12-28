@@ -106,8 +106,8 @@ export default function Dashboard({ onNavigate }: { onNavigate?: (page: string, 
 
 
   return (
-    <div>
-      <header className="page-header">
+    <div className="dashboard-page">
+      <header className="page-header dashboard-header">
         <div>
           <h1>{getGreeting()}</h1>
           <div className="page-subtitle">
@@ -123,12 +123,12 @@ export default function Dashboard({ onNavigate }: { onNavigate?: (page: string, 
         </button>
       </header>
 
-      <div className="chips">
+      <div className="chips dashboard-chips">
         <WeatherBadge />
         <MoonWidget compact />
       </div>
 
-      <div className="page-body">
+      <div className="page-body dashboard-body">
         {mode !== 'normal' ? (
           <>
             <section>
