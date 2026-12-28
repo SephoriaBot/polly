@@ -2547,6 +2547,26 @@ body {
   border-radius: 17px;
 }
 
+/* Focuses: theme-colored cards; a starred focus gets a solid fill. */
+.dashboard-body .focus-list .row-item {
+  --tone: var(--primary);
+  background: color-mix(in srgb, var(--tone) 28%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--tone) 65%, var(--surface));
+  border-left: 7px solid var(--tone);
+}
+.dashboard-body .focus-list .row-item:nth-child(3n + 2) { --tone: var(--mint); }
+.dashboard-body .focus-list .row-item:nth-child(3n) { --tone: var(--secondary); }
+.dashboard-body .focus-list .row-title { font-size: 1rem; font-weight: 800; }
+.dashboard-body .focus-list .row-item.is-priority:not(.is-done) {
+  background: var(--accent);
+  border-color: var(--accent);
+  box-shadow: 0 5px 14px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+.dashboard-body .focus-list .is-priority:not(.is-done) :is(.row-title, .row-meta, .row-icon-btn) { color: var(--accent-text); }
+.dashboard-body .focus-list .is-priority:not(.is-done) .row-check { background: var(--surface); border-radius: 50%; }
+.dashboard-body .focus-list .row-item.is-done { opacity: .6; }
+.dashboard-body .focus-list .row-item:not(.is-priority) .row-meta { color: var(--ink-soft); }
+
 .snapshot-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
