@@ -484,9 +484,9 @@ setNewTaskSlot('anytime');
         <section>
 
           {/* Dailies checklist */}
-          <div className="card">
+          <div className="card daily-checklist-card">
             <div className="card-body">
-              <div className="section-label">Daily Tasks</div>
+              <div className="section-label daily-checklist-heading"><span>Daily Tasks</span><span className="task-total">{tasks.length} {tasks.length === 1 ? "task" : "tasks"}</span></div>
              
 
               {loading ? (
@@ -502,7 +502,7 @@ setNewTaskSlot('anytime');
                     const slotTasks = groupedTasks[slot.key];
                     if (slotTasks.length === 0) return null;
                     return (
-                      <div key={slot.key}>
+                      <div key={slot.key} className={`time-block time-block-${slot.key}`}>
                         <div className="group-label">
                           <img className="group-icon" src={slot.icon} alt="" />
                           <span>{slot.label}</span>
@@ -558,7 +558,12 @@ setNewTaskSlot('anytime');
               </>
             )}
 
-              <div className="add-row">
+              <div className="task-composer">
+                <div className="composer-heading">
+                  <span className="composer-kicker">ADD TO YOUR DAY</span>
+                  <span className="composer-hint">Make it a one-time task or a routine</span>
+                </div>
+                <div className="add-row">
                 <input
                   className="form-input grow"
                   placeholder="Add a task…"
@@ -622,10 +627,11 @@ setNewTaskSlot('anytime');
                   ))}
                 </div>
               )}
+              </div>
 
               {upcomingTasks.length > 0 && (
-                <div className="subsection">
-                  <div className="section-label">Scheduled</div>
+                <div className="subsection scheduled-section">
+                  <div className="section-label">Scheduled for later</div>
                   <div className="row-list">
                     {upcomingTasks.map(task => (
                       <div key={task.id} className="row-item is-scheduled">
