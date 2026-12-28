@@ -4,6 +4,7 @@ import Polly from './Polly';
 import MoodBar from './MoodBar';
 import Postcards from './Postcards';
 import PollyThings from './PollyThings';
+import './PollyPanel.css';
 import { useMood } from '../lib/useMood';
 import { usePostcards } from '../lib/usePostcards';
 
