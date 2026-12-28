@@ -113,18 +113,19 @@
 }
 .daily-planner-page .chip-icon { width: 19px; height: 19px; object-fit: contain; }
 
-/* Chips: outlined when off, filled when selected, no lifting on tap. */
-.daily-planner-page .chip-row .chip.btn-ghost {
-  background: var(--surface);
-  color: var(--ink);
-  border: 2px solid color-mix(in srgb, var(--primary) 45%, var(--surface));
-  box-shadow: none;
+/* Chips: outlined when off, filled when selected, no lifting on tap.
+   !important is needed because some palettes in index.css force .btn colors. */
+.daily-planner-page .chip-row button.chip.btn-ghost {
+  background: var(--surface) !important;
+  color: var(--ink) !important;
+  border: 2px solid color-mix(in srgb, var(--primary) 45%, var(--surface)) !important;
+  box-shadow: none !important;
 }
-.daily-planner-page .chip-row .chip.btn-primary {
-  background: color-mix(in srgb, var(--primary) 55%, var(--ink));
-  color: var(--surface);
-  border: 2px solid color-mix(in srgb, var(--primary) 55%, var(--ink));
-  box-shadow: none;
+.daily-planner-page .chip-row button.chip.btn-primary {
+  background: color-mix(in srgb, var(--primary) 55%, var(--ink)) !important;
+  color: var(--surface) !important;
+  border: 2px solid color-mix(in srgb, var(--primary) 55%, var(--ink)) !important;
+  box-shadow: none !important;
 }
 .daily-planner-page .chip-row .chip:hover:not(:disabled),
 .daily-planner-page .chip-row .chip:active:not(:disabled) {
