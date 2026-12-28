@@ -1,7 +1,7 @@
 // DayPlanCard.tsx
 // Dashboard "package" for a planned day. Only appears when today has a
 // plan; tap the closed package and it shakes, pops open, and the checklist
-// slides out beneath it. It stays open (even if you leave the dashboard and
+// slides out beside it. It stays open (even if you leave the dashboard and
 // come back) until every item is done, then it closes itself. Tap the closed
 // package any time to look back over a finished plan. Ticking a chore marks the real chore
 // done, ticking an appointment marks it attended, custom lines are plain
@@ -130,7 +130,7 @@ export default function DayPlanCard({
   }
 
   return (
-    <section style={{ marginTop: 14 }}>
+    <section style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
       <style>{`
         @keyframes pkgShake {
           0%   { transform: rotate(0) scale(1); }
@@ -146,7 +146,7 @@ export default function DayPlanCard({
           100% { transform: scale(1); }
         }
         @keyframes planReveal {
-          from { opacity: 0; transform: translateY(-10px); }
+          from { opacity: 0; transform: translateX(-16px); }
           to   { opacity: 1; transform: none; }
         }
         @media (prefers-reduced-motion: reduce) {
@@ -160,10 +160,11 @@ export default function DayPlanCard({
         aria-label={open && !allDone ? "Today's plan" : open ? "Close today's plan" : "Open today's plan"}
         style={{
           display: 'flex',
-          flexDirection: 'column',
+          flexDirection: open ? 'column' : 'row',
           alignItems: 'center',
-          gap: 6,
-          width: '100%',
+          gap: open ? 4 : 12,
+          width: open ? 92 : '100%',
+          flexShrink: 0,
           background: 'none',
           border: 'none',
           padding: 0,
@@ -175,8 +176,9 @@ export default function DayPlanCard({
           className="pkg-anim"
           style={{
             position: 'relative',
-            width: 132,
-            height: 116,
+            width: 92,
+            height: 82,
+            flexShrink: 0,
             animation: shaking ? 'pkgShake 0.42s ease-in-out' : 'none',
           }}
         >
@@ -214,9 +216,11 @@ export default function DayPlanCard({
           />
         </div>
 
+        <div style={{ textAlign: open ? 'center' : 'left' }}>
         <div style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--ink)' }}>Today's plan</div>
         <div style={{ fontSize: '0.7rem', color: 'var(--ink-muted)' }}>
           {allDone ? (open ? 'All done! · tap to close' : 'All done! · tap to look back') : open ? `${doneCount}/${items.length} done` : `${doneCount}/${items.length} done · tap to open`}
+        </div>
         </div>
       </button>
 
@@ -224,11 +228,12 @@ export default function DayPlanCard({
         <div
           className="pkg-reveal"
           style={{
-            marginTop: 12,
-            padding: 14,
+            flex: 1,
+            minWidth: 0,
+            padding: 8,
             display: 'flex',
             flexDirection: 'column',
-            gap: 8,
+            gap: 6,
             background: allDone ? 'var(--blush)' : 'var(--white)',
             border: '2px dashed var(--pink-light)',
             borderRadius: 18,
@@ -241,9 +246,9 @@ export default function DayPlanCard({
               style={{
                 display: 'flex',
                 alignItems: 'center',
-                gap: 12,
-                padding: '10px 12px',
-                borderRadius: 14,
+                gap: 8,
+                padding: '6px 8px',
+                borderRadius: 12,
                 background: item.done ? 'var(--blush)' : 'var(--cream)',
                 border: '1.5px solid var(--border)',
               }}
@@ -269,8 +274,9 @@ export default function DayPlanCard({
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div
                   style={{
-                    fontSize: '0.86rem',
+                    fontSize: '0.82rem',
                     fontWeight: 600,
+                    overflowWrap: 'anywhere',
                     color: item.done ? 'var(--ink-muted)' : 'var(--ink)',
                     textDecoration: item.done ? 'line-through' : 'none',
                   }}
