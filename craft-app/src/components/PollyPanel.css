@@ -41,16 +41,16 @@
   gap: 12px;
   overflow: hidden;
   padding: 26px 20px 22px;
-  border: 1px solid color-mix(in srgb, var(--primary) 30%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--primary) 60%, var(--surface));
   border-radius: 24px;
-  background: radial-gradient(ellipse at 50% 18%, color-mix(in srgb, var(--primary) 16%, var(--surface)) 0%, transparent 67%), color-mix(in srgb, var(--primary) 16%, var(--surface));
+  background: radial-gradient(ellipse at 50% 18%, color-mix(in srgb, var(--primary) 34%, var(--surface)) 0%, transparent 67%), color-mix(in srgb, var(--primary) 34%, var(--surface));
   text-align: center;
 }
 
 .polly-home::before,
 .polly-home::after {
   position: absolute;
-  color: var(--primary);
+  color: color-mix(in srgb, var(--primary) 60%, var(--ink));
   content: '✧';
   font-size: 23px;
   opacity: .65;
@@ -108,7 +108,7 @@
 .polly-thought-card {
   min-width: 0;
   padding: 18px;
-  border: 1px solid color-mix(in srgb, var(--primary) 30%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--primary) 60%, var(--surface));
   border-radius: 19px;
   background: var(--surface, var(--surface));
 }
@@ -121,7 +121,7 @@
   align-items: center;
   gap: 11px;
   padding: 12px;
-  border: 1px solid color-mix(in srgb, var(--primary) 30%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--primary) 60%, var(--surface));
   border-radius: 14px;
   background: var(--surface);
   color: inherit;
@@ -131,15 +131,15 @@
 }
 .polly-activity:not(:disabled):hover {
   transform: translateY(-1px);
-  border-color: color-mix(in srgb, var(--primary) 30%, var(--surface));
-  background: color-mix(in srgb, var(--primary) 11%, var(--surface));
+  border-color: color-mix(in srgb, var(--primary) 60%, var(--surface));
+  background: color-mix(in srgb, var(--primary) 24%, var(--surface));
 }
 .polly-activity:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--primary) 30%, var(--surface));
+  outline: 2px solid color-mix(in srgb, var(--primary) 60%, var(--surface));
   outline-offset: 3px;
 }
 .polly-activity:disabled { cursor: default; opacity: .78; }
-.polly-activity.is-complete { background: color-mix(in srgb, var(--primary) 11%, var(--surface)); }
+.polly-activity.is-complete { background: color-mix(in srgb, var(--primary) 24%, var(--surface)); }
 
 .polly-activity-icon {
   display: grid;
@@ -148,8 +148,8 @@
   height: 36px;
   place-items: center;
   border-radius: 12px;
-  background: color-mix(in srgb, var(--primary) 16%, var(--surface));
-  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 34%, var(--surface));
+  color: color-mix(in srgb, var(--primary) 60%, var(--ink));
   font-size: 20px;
 }
 .polly-activity-copy {
@@ -163,7 +163,7 @@
 .polly-activity-copy small { color: var(--ink-soft); font-size: 11px; line-height: 1.4; }
 .polly-activity-reward {
   flex: 0 0 auto;
-  color: var(--primary);
+  color: color-mix(in srgb, var(--primary) 60%, var(--ink));
   font-size: 11px;
   font-weight: 700;
 }
@@ -174,8 +174,8 @@
   flex: 0 0 auto;
   padding: 6px 10px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--primary) 16%, var(--surface));
-  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 34%, var(--surface));
+  color: color-mix(in srgb, var(--primary) 60%, var(--ink));
   font-size: 11px;
   font-weight: 700;
 }
@@ -184,7 +184,7 @@
   overflow: hidden;
   margin-top: 16px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--primary) 16%, var(--surface));
+  background: color-mix(in srgb, var(--primary) 34%, var(--surface));
 }
 .polly-bond-track span {
   display: block;
@@ -199,7 +199,7 @@
   display: flex;
   align-items: flex-start;
   gap: 13px;
-  background: color-mix(in srgb, var(--primary) 11%, var(--surface));
+  background: color-mix(in srgb, var(--primary) 24%, var(--surface));
 }
 .polly-thought-star {
   display: grid;
@@ -208,8 +208,8 @@
   height: 34px;
   place-items: center;
   border-radius: 12px;
-  background: color-mix(in srgb, var(--primary) 16%, var(--surface));
-  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 34%, var(--surface));
+  color: color-mix(in srgb, var(--primary) 60%, var(--ink));
   font-size: 21px;
 }
 .polly-thought-card p {
