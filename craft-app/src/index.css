@@ -2613,3 +2613,142 @@ body {
   .snapshot-card { min-height: 78px; padding: 10px; gap: 8px; }
   .snapshot-card-icon { width: 26px; height: 26px; }
 }
+
+
+/* ===============================================================
+   WALLET — stronger visual grouping and page-specific hierarchy
+   =============================================================== */
+.wallet-page {
+  --wallet-cream: #fbf5ed;
+  --wallet-line: #e8dcd1;
+  --wallet-ink: #3d2b1f;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+}
+.wallet-page > .page-header { margin-bottom: 8px; }
+.wallet-page > .view-title {
+  display: flex; align-items: center; gap: 9px;
+  margin: 3px 0 14px; padding: 13px 16px;
+  border: 1px solid var(--wallet-line); border-radius: 17px;
+  background: linear-gradient(110deg, #f6e9e1 0%, #f8f1e9 58%, #f2eee5 100%);
+  color: var(--wallet-ink); font-size: 1.08rem; font-weight: 850;
+}
+.wallet-page > .view-title svg { color: #a66a3c; }
+.wallet-page > .page-tabs { margin-bottom: 17px; }
+.wallet-page > .page-body { gap: 17px; }
+.wallet-page .card {
+  padding: 0; overflow: hidden; border: 1px solid var(--wallet-line);
+  border-radius: 20px; background: #fffdfa;
+  box-shadow: 0 4px 17px rgba(73, 51, 34, .055);
+}
+.wallet-page .card::before { display: none; }
+.wallet-page .card:hover { transform: none; }
+.wallet-page .card-body { padding: 19px; }
+.wallet-page .section-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; margin-bottom: 13px; padding-bottom: 12px;
+  border-bottom: 1px solid #eee4dc;
+}
+.wallet-page .section-label { margin: 0; color: #866044; }
+.wallet-page .section-label svg { color: #b47b4d; }
+.wallet-page .hint-text { margin: 0 0 15px; color: #84766b; font-size: .82rem; line-height: 1.5; }
+.wallet-page .view-title + .page-tabs { margin-top: 0; }
+
+/* Savings goals: each goal reads as its own little progress panel. */
+.wallet-page .goal-list { display: flex; flex-direction: column; gap: 12px; }
+.wallet-page .goal-item {
+  position: relative; padding: 15px 15px 13px 18px;
+  border: 1px solid #e8ddd3; border-radius: 16px;
+  background: #fbf7f1; box-shadow: none; overflow: hidden;
+}
+.wallet-page .goal-item::before {
+  content: ""; position: absolute; inset: 0 auto 0 0; width: 4px;
+  background: #c99a70;
+}
+.wallet-page .goal-item:nth-child(3n + 2) { background: #f5f6f0; border-color: #e0e6d9; }
+.wallet-page .goal-item:nth-child(3n + 2)::before { background: #87977a; }
+.wallet-page .goal-item:nth-child(3n) { background: #f8f1f3; border-color: #ebdce1; }
+.wallet-page .goal-item:nth-child(3n)::before { background: #c58b9d; }
+.wallet-page .goal-head { display: flex; align-items: center; gap: 8px; margin-bottom: 13px; }
+.wallet-page .goal-rank {
+  display: grid; place-items: center; flex: 0 0 29px; height: 29px;
+  border-radius: 10px; background: rgba(255,255,255,.8); color: #87674f;
+  font-size: .76rem; font-weight: 850;
+}
+.wallet-page .goal-head .row-text { min-width: 0; flex: 1; }
+.wallet-page .goal-head .row-icon-btn { width: 29px; height: 29px; min-width: 29px; border-radius: 9px; opacity: .7; }
+.wallet-page .goal-item .progress.is-thick {
+  height: 10px; margin: 0 0 12px; overflow: hidden;
+  border-radius: 99px; background: rgba(114, 94, 77, .13);
+}
+.wallet-page .goal-item .progress-fill { border-radius: inherit; }
+.wallet-page .goal-foot {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
+  color: #837368; font-size: .75rem;
+}
+.wallet-page .goal-foot .money-field { min-width: 58px; width: 72px; }
+.wallet-page .goal-foot .money-field .cell-input { width: 100%; min-height: 32px; padding: 5px 7px; border: 1px solid #e5d8cd; border-radius: 8px; background: rgba(255,255,255,.82); font-weight: 800; }
+.wallet-page .goal-status { margin-left: auto; color: #8a6b55; font-size: .73rem; font-weight: 800; text-align: right; }
+.wallet-page .goal-status.is-done { color: #617957; }
+.wallet-page .subsection-end { padding: 14px; border: 1px solid #e8d9cb; border-radius: 14px; background: #f8f0e8; }
+.wallet-page .subsection-end .form-input { min-width: 0; background: #fffdfa; }
+
+/* Summary tiles and grouped money data. */
+.wallet-page .stat-row { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 9px; margin: 14px 0; }
+.wallet-page .stat-tile {
+  min-width: 0; padding: 13px 11px; border: 1px solid #e9ded5;
+  border-radius: 14px; background: #f8f3ed;
+}
+.wallet-page .stat-tile:nth-child(2) { background: #f1f5ee; border-color: #dfe7d9; }
+.wallet-page .stat-tile:nth-child(3) { background: #f8eff1; border-color: #ebdce1; }
+.wallet-page .stat-label { margin-bottom: 5px; color: #88776a; font-size: .68rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
+.wallet-page .stat-value { color: #49382d; font-size: clamp(.95rem, 3vw, 1.2rem); font-weight: 900; overflow-wrap: anywhere; }
+.wallet-page .scroll-chips { margin: 12px 0 15px; padding-bottom: 5px; }
+.wallet-page .scroll-chips .btn { border-radius: 999px; }
+.wallet-page .info-card {
+  margin: 13px 0; padding: 15px; border: 1px solid #e4d6c8;
+  border-radius: 15px; background: #f7f0e8;
+}
+.wallet-page .field-group { margin: 14px 0; padding: 15px; border: 1px solid #e8ded5; border-radius: 15px; background: #faf6f1; }
+.wallet-page .field-grid { gap: 12px; }
+.wallet-page .form-input, .wallet-page .cell-input { border-radius: 10px; }
+.wallet-page .card-heading { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; color: var(--wallet-ink); font-weight: 850; }
+.wallet-page .card-sub { margin: 0 0 14px; color: #817368; font-size: .82rem; line-height: 1.5; }
+
+/* Bills, recurring entries and debts: separate records, not one long slab. */
+.wallet-page .bill-row,
+.wallet-page .debt-row,
+.wallet-page .recurring-item {
+  margin-top: 9px; padding: 12px; border: 1px solid #e9dfd6;
+  border-radius: 14px; background: #fffdfa; box-shadow: none;
+}
+.wallet-page .bill-row:first-child,
+.wallet-page .debt-row:first-child { margin-top: 0; }
+.wallet-page .bill-row.is-paid { background: #f3f6f0; border-color: #e0e8dc; }
+.wallet-page .bill-row.is-late { background: #fbf0ef; border-color: #efd9d6; }
+.wallet-page .bill-main, .wallet-page .debt-main { min-width: 0; }
+.wallet-page .bill-amount { flex: 0 0 auto; }
+.wallet-page .recurring-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.wallet-page .recurring-item .field-grid { padding: 12px; border-radius: 12px; background: #f8f4ef; }
+.wallet-page .debt-row { display: flex; align-items: flex-start; gap: 10px; }
+.wallet-page .debt-fields { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin-top: 10px; }
+.wallet-page .debt-fields > div { min-width: 0; padding: 9px; border-radius: 10px; background: #f7f2ec; }
+.wallet-page .choice-row { margin-top: 9px; padding: 13px; border: 1px solid #e7ddd4; border-radius: 14px; background: #faf6f1; }
+.wallet-page .table-scroll { border: 1px solid #e8ded5; border-radius: 13px; overflow-x: auto; }
+.wallet-page .data-table { background: #fffdfa; }
+.wallet-page .form-panel.is-accent { margin: 12px 0; padding: 15px; border: 1px solid #e3d2c2; border-radius: 15px; background: #f8f0e8; }
+.wallet-page .alert { border-radius: 14px; }
+
+@media (max-width: 560px) {
+  .wallet-page > .view-title { margin-bottom: 11px; padding: 11px 13px; }
+  .wallet-page > .page-body { gap: 13px; }
+  .wallet-page .card-body { padding: 14px; }
+  .wallet-page .goal-item { padding: 12px 11px 11px 14px; }
+  .wallet-page .goal-foot { gap: 5px; }
+  .wallet-page .goal-status { flex-basis: 100%; margin: 4px 0 0; text-align: left; }
+  .wallet-page .stat-row { gap: 6px; }
+  .wallet-page .stat-tile { padding: 10px 8px; }
+  .wallet-page .debt-fields { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
