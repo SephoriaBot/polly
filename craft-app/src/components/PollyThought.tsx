@@ -6,22 +6,25 @@ interface Props {
 }
 
 const THOUGHTS = [
-  'I wonder what little adventure is waiting around the corner.',
-  'I found a particularly cozy spot today. I think you would like it.',
-  'Even ordinary days can hold the nicest little moments.',
-  'I hope we get to make a new memory together soon.',
-  'I have been thinking about all the places I still want to see.',
-  'Sometimes the best plan is to slow down and enjoy being here.',
-  'I wish I could save every lovely little moment in a jar.',
-  'I think today deserves a tiny celebration.',
-  'I am glad we get to share this little corner of the world.',
-  'I wonder what treasure we might find next.',
+  'Howdy, creature of the night. Tease that hair and wrangle your day.',
+  'Sun’s up, which is rude. Grab your shades and your boots, sugar fangs.',
+  'Yeehaw, my little bat. Those chores ain’t gonna lasso themselves.',
+  'You’ve got rhinestones in your soul and a grocery list in your pocket. Ride.',
+  'Hydrate, partner. Even the undead can’t live on coffee and eyeliner.',
+  'One task down! Cue the fog machine and fire up the guitar solo.',
+  'This ain’t my first rodeo. It is my four hundredth, and I still wear fringe.',
+  'Saddle up, gorgeous. We ride at dusk, or after a snack. Probably the snack.',
+  'Your to-do list is a wild bronco. Hang on for eight seconds and see.',
+  'Rest up, midnight cowpoke. Even legends nap in a velvet-lined bunk.',
+  'Spurs on, cape fluffed, bills paid. Nobody has ever been this powerful.',
+  'Be kind out there. Real outlaws return the shopping cart.',
 ];
 
 const LOW_MOOD = [
-  'It has been a busy stretch. Maybe we can take things one little step at a time.',
-  'I think a quiet moment together might be just the thing today.',
-  'No need to do everything at once. I am happy just being here with you.',
+  'Rough night on the range, darlin’? Park your boots. I’ll keep the candles lit.',
+  'No big solos today. A little water, a little food, and a soft place to land.',
+  'Even glam vampires have flat-hair days. You’re still welcome at my campfire.',
+  'Pick one tiny thing, partner. The rest of the herd can wait.',
 ];
 
 export default function PollyThought({ moodValue = 50, trips = 0 }: Props) {

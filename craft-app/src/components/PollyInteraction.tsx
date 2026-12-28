@@ -10,7 +10,6 @@ interface Props {
 const ACTIVITIES: {
   type: PollyInteractionType;
   title: string;
-  description: string;
   reward: string;
   mood: 'love' | 'happy' | 'cheering';
   icon: string;
@@ -18,7 +17,6 @@ const ACTIVITIES: {
   {
     type: 'pet',
     title: 'Give Polly a pet',
-    description: 'A little affection goes a long way.',
     reward: '+2 bond',
     mood: 'love',
     icon: '♡',
@@ -26,7 +24,6 @@ const ACTIVITIES: {
   {
     type: 'cuddle',
     title: 'Have a cuddle',
-    description: 'Get cozy and spend a quiet moment.',
     reward: '+3 bond',
     mood: 'happy',
     icon: '☁',
@@ -34,7 +31,6 @@ const ACTIVITIES: {
   {
     type: 'play',
     title: 'Play together',
-    description: 'A little fun makes the day brighter.',
     reward: '+5 bond',
     mood: 'cheering',
     icon: '✧',
@@ -50,9 +46,9 @@ export default function PollyInteraction({ today, saving, onInteract, onReact }:
   return (
     <section className="polly-feature">
       <div className="polly-feature-heading">
-        <span className="polly-eyebrow">A LITTLE TIME TOGETHER</span>
+        
         <h2>Spend time with Polly</h2>
-        <p>Choose a small moment to make her day.</p>
+        <p>Choose a small gesture to improve your bond.</p>
       </div>
 
       <div className="polly-activity-list">
@@ -71,7 +67,7 @@ export default function PollyInteraction({ today, saving, onInteract, onReact }:
               <span className="polly-activity-icon" aria-hidden="true">{activity.icon}</span>
               <span className="polly-activity-copy">
                 <strong>{activity.title}</strong>
-                <small>{completed ? 'You shared this moment today.' : activity.description}</small>
+                <small>{completed ? 'Done today.' : activity.description}</small>
               </span>
               <span className="polly-activity-reward">
                 {busy ? 'Saving…' : completed ? 'Done ✓' : activity.reward}

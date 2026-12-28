@@ -31,12 +31,12 @@ export default function PollyPanel() {
         : 'cheering';
 
   const greeting = !mood
-    ? "I'm happy you're here!"
+    ? "Well, howdy, night creature! Pull up a velvet hay bale."
     : mood.value < 35
-      ? "I've been having a quiet day. Want to spend some time together?"
+      ? "I'm runnin' on one candle and half a guitar solo. Sit with me a spell?"
       : mood.value < 70
-        ? "It's nice having you around. What shall we do today?"
-        : "I'm so happy you're here! Today feels like a wonderful day!";
+        ? "Evenin', gorgeous. Boots are on, hair's halfway teased. What's the plan?"
+        : "YEEHAW, my darling of darkness! Cue the fog machine, we're feelin' fabulous!";
 
   const reactToPolly = (newMood: 'love' | 'happy' | 'cheering') => {
     const until = Date.now() + 2200;
@@ -54,9 +54,9 @@ export default function PollyPanel() {
     <div className="page-body polly-panel">
       <header className="polly-panel-header">
         <div>
-          <span className="polly-eyebrow">YOUR LITTLE WORLD</span>
+      
           <h1>Polly's Corner</h1>
-          <p>A little place for the two of you.</p>
+          
         </div>
       </header>
 
@@ -71,8 +71,8 @@ export default function PollyPanel() {
         )}
 
         <div className="polly-home-message">
-          <span className="polly-eyebrow">A LITTLE HELLO</span>
-          <h2>It's lovely to see you!</h2>
+          
+          <h2>You're here!</h2>
           <p>{greeting}</p>
         </div>
 
@@ -84,12 +84,6 @@ export default function PollyPanel() {
       </section>
 
       <section className="polly-daily">
-        <div className="polly-section-heading">
-          <div>
-            <span className="polly-eyebrow">YOUR FRIENDSHIP</span>
-            <h2>Growing closer</h2>
-          </div>
-        </div>
 
         <PollyBondCard
           bond={bond.bond}
@@ -98,13 +92,7 @@ export default function PollyPanel() {
       </section>
 
       <section className="polly-daily">
-        <div className="polly-section-heading">
-          <div>
-            <span className="polly-eyebrow">LITTLE MOMENTS</span>
-            <h2>Spend some time together</h2>
-          </div>
-        </div>
-
+       
         <PollyThought
           moodValue={mood?.value}
           trips={mood?.trips}
@@ -121,9 +109,7 @@ export default function PollyPanel() {
       <section className="polly-section">
         <div className="polly-section-heading">
           <div>
-            <span className="polly-eyebrow">FROM THE JOURNEY</span>
-            <h2>Postcards & memories</h2>
-            <p>Little reminders of places Polly has been.</p>
+            <span className="polly-eyebrow">POSTCARDS FROM ADVENTURES</span>
           </div>
         </div>
 
@@ -134,8 +120,6 @@ export default function PollyPanel() {
         <div className="polly-section-heading">
           <div>
             <span className="polly-eyebrow">POLLY'S COLLECTION</span>
-            <h2>Things Polly loves</h2>
-            <p>Outfits, treasures and little keepsakes.</p>
           </div>
         </div>
 

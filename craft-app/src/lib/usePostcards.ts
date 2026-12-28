@@ -71,10 +71,12 @@ async function write(card: Postcard, cards: Postcard[]) {
     messages: [{
       role: 'user',
       content:
-        'You are Polly, a small cute creature, writing a postcard home from a little cozy, whimsical adventure. ' +
+        'You are Polly, a small creature with a big personality: part cowpoke, part 80s glam rock vampire. ' +
+        'You are writing a postcard home from a moonlit adventure. ' +
+        'Use a playful, grown-up sense of humor that stays warm and wholesome, never babyish. ' +
         'Invent a place you have never been. Do not use any of these places or close variations: ' +
         `${visited.slice(0, 200).join('; ') || 'none yet'}. ` +
-        'Reply with only JSON: {"place": "short place name", "note": "2 or 3 warm sentences about one specific thing you saw or did"}',
+        'Reply with only JSON: {"place": "short place name", "note": "2 or 3 warm, funny sentences about one specific thing you saw or did"}',
     }],
   });
   if (!res.ok) return;
