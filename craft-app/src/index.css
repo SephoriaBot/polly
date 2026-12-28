@@ -2399,3 +2399,217 @@ body {
 .row-item.is-due.is-open {
   background: #F8DFE8;
 }
+
+
+/* ===============================================================
+   POLLY UI REFINEMENT — shared compact layout
+   Presentation-only overrides; existing palette tokens and behavior
+   remain unchanged.
+   =============================================================== */
+
+.topbar {
+  gap: 8px;
+  padding: 10px 16px;
+}
+
+.topbar-header-row {
+  min-height: 32px;
+}
+
+.topbar-account-actions {
+  gap: 6px;
+}
+
+.topbar-actions {
+  justify-content: flex-start;
+  gap: 7px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 1px 0 2px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.main {
+  padding: 14px 16px;
+  padding-bottom: calc(82px + env(safe-area-inset-bottom));
+}
+
+.page-header {
+  margin-bottom: 12px;
+}
+
+.page-header h1 {
+  font-size: clamp(1.35rem, 5vw, 1.65rem);
+}
+
+.page-body {
+  gap: 16px;
+}
+
+.page-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 7px;
+  width: 100%;
+  margin: 0 0 14px;
+  padding: 2px 1px 7px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-inline: contain;
+}
+
+.page-tabs::-webkit-scrollbar { display: none; }
+
+.page-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  min-height: 38px;
+  padding: 7px 13px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-muted);
+  font: 700 0.78rem/1.1 'Nunito Sans', sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+
+.page-tab.is-active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--btn-ink);
+}
+
+.page-tab:focus-visible, .bottombar-tab:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.bottombar {
+  padding-top: 6px;
+  box-shadow: 0 -4px 18px rgba(55, 52, 48, .06);
+}
+
+.bottombar-tab {
+  min-height: 54px;
+  gap: 2px;
+  padding: 4px 2px;
+}
+
+.dashboard-page {
+  gap: 0;
+}
+
+.dashboard-header {
+  align-items: flex-start;
+  margin-bottom: 9px;
+}
+
+.dashboard-header .page-subtitle {
+  margin-top: 2px;
+  font-size: .82rem;
+}
+
+.dashboard-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin: 0 0 15px;
+}
+
+.dashboard-body {
+  gap: 17px;
+}
+
+.dashboard-body .section-label {
+  margin-bottom: 8px;
+}
+
+.dashboard-body .section-head {
+  margin-bottom: 8px;
+}
+
+.dashboard-body .row-list {
+  gap: 8px;
+}
+
+.dashboard-body .row-item {
+  min-height: 64px;
+  padding: 10px 12px;
+  border-radius: 17px;
+}
+
+.snapshot-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.snapshot-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  min-height: 82px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 17px;
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+  transition: transform .15s ease, border-color .15s ease;
+}
+
+.snapshot-card:active { transform: scale(.985); }
+.snapshot-card.is-empty { background: var(--blush); border-color: var(--pink-light); }
+.snapshot-card-icon { width: 30px; height: 30px; }
+.snapshot-card-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.snapshot-card-title {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: .78rem;
+  font-weight: 800;
+  line-height: 1.2;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.snapshot-card-detail {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--ink-muted);
+  font-size: .68rem;
+  line-height: 1.25;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.snapshot-badge { top: -6px; right: -5px; }
+
+@media (max-width: 480px) {
+  .topbar { padding: 9px 13px; gap: 7px; }
+  .topbar-actions { justify-content: flex-start; }
+  .main { padding: 12px; padding-bottom: calc(82px + env(safe-area-inset-bottom)); }
+  .page-tabs { margin-bottom: 12px; }
+  .snapshot-grid { gap: 8px; }
+  .snapshot-card { min-height: 78px; padding: 10px; gap: 8px; }
+  .snapshot-card-icon { width: 26px; height: 26px; }
+}
