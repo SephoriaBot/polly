@@ -84,6 +84,9 @@ export interface EarlyPayPreset {
   safetyBufferNormal: number;
   safetyBufferHighHours: number;
   highHoursThreshold: number;
+  /** [hours this week, share of gross available] points seen in real life.
+   *  When set, it replaces the take-home + buffer estimate. */
+  hoursCurve?: [number, number][];
 }
 
 export const EARLY_PAY_PRESETS: Record<EarlyPayPresetId, EarlyPayPreset> = {
@@ -94,6 +97,7 @@ export const EARLY_PAY_PRESETS: Record<EarlyPayPresetId, EarlyPayPreset> = {
     safetyBufferNormal: 0.02,
     safetyBufferHighHours: 0.07,
     highHoursThreshold: 51,
+    hoursCurve: [[10, 0.44], [20, 0.56], [30, 0.62], [40, 0.64], [45, 0.56]],
   },
 
   custom: {
@@ -112,8 +116,21 @@ function getSafetyBuffer(hoursSoFar: number, preset: EarlyPayPreset) {
     : preset.safetyBufferNormal;
 }
 
+// Straight line between neighbouring points; flat before the first and after the last.
+function percentFromCurve(hours: number, curve: [number, number][]) {
+  if (hours <= curve[0][0]) return curve[0][1];
+  for (let i = 1; i < curve.length; i++) {
+    const [h1, p1] = curve[i - 1];
+    const [h2, p2] = curve[i];
+    if (hours <= h2) return p1 + ((hours - h1) / (h2 - h1)) * (p2 - p1);
+  }
+  return curve[curve.length - 1][1];
+}
+
 export function eligiblePercent(preTaxEarnedSoFar: number, netToGrossRatio: number, flatDeductionsPrev: number, hoursSoFar: number, preset: EarlyPayPreset) {
-  if (preTaxEarnedSoFar <= 0 || netToGrossRatio <= 0) return 0;
+  if (preTaxEarnedSoFar <= 0) return 0;
+  if (preset.hoursCurve) return percentFromCurve(hoursSoFar, preset.hoursCurve);
+  if (netToGrossRatio <= 0) return 0;
   const availableEarlyPay = preTaxEarnedSoFar * netToGrossRatio;
   const afterFlatDeductions = availableEarlyPay - flatDeductionsPrev;
   const afterGarnishments = afterFlatDeductions - preset.garnishments;

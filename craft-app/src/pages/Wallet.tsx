@@ -1880,7 +1880,7 @@ async function updateMonthBill(
                   </select>
                   <div className="help-text">
                     {earlyPayPresetId === "amazon"
-                      ? "A 2% safety buffer that steps up to 8% once you've logged 55+ hours in the week."
+                      ? "Follows real Anytime Pay: about 44% at 10 hours, rising to 64% at 40, then 56% from 45 hours."
                       : "Set your own safety buffer and hours threshold below."}
                   </div>
                   {earlyPayPresetId === "custom" && (
