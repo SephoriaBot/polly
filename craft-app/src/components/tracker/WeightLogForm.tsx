@@ -52,7 +52,7 @@ export default function WeightLogForm({ date, onSaved }: Props) {
         }}
       />
       <button
-        className="btn btn-primary btn-block"
+        className="btn btn-primary compact-save-btn"
         onClick={handleSave}
         disabled={saving}
       >

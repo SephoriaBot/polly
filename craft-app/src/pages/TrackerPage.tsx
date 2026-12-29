@@ -298,16 +298,16 @@ export default function TrackerPage({
             <>
               
 
-              <label className="stack">
-                <span className="section-label">Date</span>
-                <input
-                className="form-input"
-                type="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                max={todayISO()}
-              />
-              </label>
+  <label className={`stack ${['sleep', 'period', 'weight'].includes(activeType) ? 'compact-date-field' : ''}`}>
+  <span className="section-label">Date</span>
+  <input
+    className="form-input"
+    type="date"
+    value={date}
+    onChange={(e) => setDate(e.target.value)}
+    max={todayISO()}
+  />
+</label>
 
               {activeType === 'sleep' && (
                 <SleepLogForm

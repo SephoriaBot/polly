@@ -2784,3 +2784,22 @@ body {
   border: 1px solid var(--border);
   border-radius: 16px;
 }
+/* Compact sleep and period tracker controls */
+.compact-date-field {
+  width: 100%;
+  max-width: 420px;
+  margin: 1rem auto;
+}
+
+.compact-date-field .form-input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.compact-save-btn {
+  display: block;
+  width: auto;
+  min-width: 110px;
+  margin: 1rem auto 0;
+  padding: 0.65rem 1.5rem;
+}

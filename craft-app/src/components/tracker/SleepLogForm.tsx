@@ -56,7 +56,7 @@ export default function SleepLogForm({ date, onSaved }: Props) {
       </div>
 
       <button
-        className="btn btn-primary btn-block"
+        className="btn btn-primary compact-save-btn"
         onClick={handleSave}
         disabled={saving}
       >
