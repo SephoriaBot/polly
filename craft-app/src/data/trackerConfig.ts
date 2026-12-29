@@ -15,14 +15,14 @@ export interface TrackerTypeConfig {
 
 export const TRACKER_CONFIG: Record<TrackerType, TrackerTypeConfig> = {
   sleep: {
-    type: 'sleep',
-    label: 'Sleep',
-    icon: 'moon-cloud',
-    color: 'var(--green-dark)',
-    chartType: 'bar',
-    yAxisLabel: 'Hours',
-    getChartValue: (log) => (log.value as any).hours ?? null,
-  },
+  type: 'sleep',
+  label: 'Sleep',
+  icon: 'moon-cloud',
+  color: 'var(--green-dark)',
+  chartType: 'bar',
+  yAxisLabel: 'Quality (1–5)',
+  getChartValue: (log) => (log.value as any).quality ?? null,
+},
   period: {
     type: 'period',
     label: 'Cycle',
