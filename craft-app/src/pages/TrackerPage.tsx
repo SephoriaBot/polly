@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import Icon from '../components/Icon';
+import Icon, { type IconName } from '../components/Icon';
 
 import SleepLogForm from '../components/tracker/SleepLogForm';
 import PeriodLogForm from '../components/tracker/PeriodLogForm';
@@ -30,7 +30,6 @@ import {
   makeDayMarker,
 } from '../lib/cyclePredict';
 
-import StitchDivider from '../components/StitchDivider';
 import { localDateKey, localDaysAgoKey } from '../lib/dateKey';
 
 function todayISO() {
@@ -201,215 +200,82 @@ export default function TrackerPage({
   const isHabits = activeType === 'habits';
   const isOverlap = activeType === 'overlap';
 
+  const tabs: { key: TabType; label: string; icon?: IconName }[] = [
+    { key: 'habits', label: 'Habits', icon: 'clipboard-check' },
+    ...(Object.keys(TRACKER_CONFIG) as TrackerType[]).map((type) => ({
+      key: type as TabType,
+      label: TRACKER_CONFIG[type].label,
+      icon: TRACKER_CONFIG[type].icon,
+    })),
+    ...customTrackers.map((t) => ({ key: t.id as TabType, label: t.label })),
+    { key: 'overlap', label: 'Overlap', icon: 'calculator' },
+  ];
+
   return (
-    <div>
-      {/* HABIT TRACKER GETS ITS OWN PAGE/TAB */}
-      {isHabits ? (
-        <>
-          <div
-            className="chip-row"
+    <div className="page-body">
+      {/* SELECT TRACKER TYPE */}
+      <div className="chips tracker-chips">
+        {tabs.map((tab) => (
+          <button
+            key={tab.key}
+            type="button"
+            className={`pill-toggle chip${activeType === tab.key ? ' is-on' : ''}`}
+            aria-pressed={activeType === tab.key}
+            onClick={() => setActiveType(tab.key)}
           >
-            <button
-              className="btn-primary"
-              onClick={() => setActiveType('habits')}
-            >
-              <Icon name="clipboard-check" size={16} />
-              Habits
-            </button>
+            {tab.icon && <Icon name={tab.icon} size={18} />}
+            {tab.label}
+          </button>
+        ))}
 
-            {(Object.keys(TRACKER_CONFIG) as TrackerType[]).map(
-              (type) => (
-                <button
-                  key={type}
-                  className="btn-secondary"
-                  onClick={() => setActiveType(type)}
-                >
-                  {TRACKER_CONFIG[type].icon ? (
-                    <Icon
-                      name={TRACKER_CONFIG[type].icon!}
-                      size={16}
-                    />
-                  ) : (
-                    TRACKER_CONFIG[type].emoji
-                  )}{' '}
-                  {TRACKER_CONFIG[type].label}
-                </button>
-              )
-            )}
+        <button
+          type="button"
+          className="pill-btn chip"
+          aria-expanded={showAddTracker}
+          onClick={() => setShowAddTracker((s) => !s)}
+        >
+          <Icon name="icon-plus" size={18} />
+          Add tracker
+        </button>
+      </div>
 
-            {customTrackers.map((t) => (
-              <button
-                key={t.id}
-                className="btn-secondary"
-                onClick={() => setActiveType(t.id)}
-              >
-                {t.label}
-              </button>
-            ))}
-
-            <button
-              className="btn-secondary"
-              onClick={() => setActiveType('overlap')}
-            >
-              <Icon name="calculator" size={24} />
-              Overlap
-            </button>
-
-            <button
-              className="btn-secondary"
-              onClick={() =>
-                setShowAddTracker((s) => !s)
-              }
-            >
-              <Icon name="icon-plus" size={24} />
-              Add Tracker
-            </button>
+      {/* ADD CUSTOM TRACKER */}
+      {showAddTracker && (
+        <div className="form-panel">
+          <div className="section-label">New custom tracker</div>
+          <div className="muted-text">
+            Track anything with a single daily number: water intake, pages read, mood score.
           </div>
+          <input
+            className="form-input"
+            type="text"
+            placeholder="Name (e.g. Water Intake)"
+            value={newTrackerLabel}
+            onChange={(e) => setNewTrackerLabel(e.target.value)}
+          />
+          <input
+            className="form-input"
+            type="text"
+            placeholder="Unit (e.g. cups)"
+            value={newTrackerUnit}
+            onChange={(e) => setNewTrackerUnit(e.target.value)}
+          />
+          <button
+            type="button"
+            className="btn btn-primary btn-block"
+            onClick={handleAddTracker}
+            disabled={savingTracker || !newTrackerLabel.trim()}
+          >
+            {savingTracker ? 'Adding…' : 'Add'}
+          </button>
+        </div>
+      )}
 
-          <StitchDivider />
-
-          {/* HABIT TRACKER */}
-          <HabitTracker />
-        </>
+      {isHabits ? (
+        <HabitTracker />
       ) : (
         <>
-          {/* CYCLE CARD — day, phase, next-period prediction, insights */}
-          
-{activeType === 'period' && (
-          <CycleCard
-            summary={cycleSummary}
-            showEmpty={activeType === 'period'}
-          />
-)}
-
-          <StitchDivider />
-
-          {/* SELECT TRACKER TYPE */}
-          <div
-            className="chip-row"
-          >
-            <button
-              className="btn-secondary"
-              onClick={() => setActiveType('habits')}
-            >
-              <Icon name="clipboard-check" size={16} />
-              Habits
-            </button>
-
-            {(Object.keys(TRACKER_CONFIG) as TrackerType[]).map(
-              (type) => (
-                <button
-                  key={type}
-                  className={
-                    activeType === type
-                      ? 'btn-primary'
-                      : 'btn-secondary'
-                  }
-                  onClick={() => setActiveType(type)}
-                >
-                  {TRACKER_CONFIG[type].icon ? (
-                    <Icon
-                      name={TRACKER_CONFIG[type].icon!}
-                      size={16}
-                    />
-                  ) : (
-                    TRACKER_CONFIG[type].emoji
-                  )}{' '}
-                  {TRACKER_CONFIG[type].label}
-                </button>
-              )
-            )}
-
-            {customTrackers.map((t) => (
-              <button
-                key={t.id}
-                className={
-                  activeType === t.id
-                    ? 'btn-primary'
-                    : 'btn-secondary'
-                }
-                onClick={() => setActiveType(t.id)}
-              >
-                {t.label}
-              </button>
-            ))}
-
-            <button
-              className={
-                activeType === 'overlap'
-                  ? 'btn-primary'
-                  : 'btn-secondary'
-              }
-              onClick={() => setActiveType('overlap')}
-            >
-              <Icon name="calculator" size={24} />
-              Overlap
-            </button>
-
-            <button
-              className="btn-secondary"
-              onClick={() =>
-                setShowAddTracker((s) => !s)
-              }
-            >
-              <Icon name="icon-plus" size={24} />
-              Add Tracker
-            </button>
-          </div>
-
-          {/* ADD CUSTOM TRACKER */}
-          {showAddTracker && (
-            <div
-              className="card is-spaced"
-            >
-              <h4>New Custom Tracker</h4>
-
-              <div
-                className="hint-text"
-              >
-                Track anything with a single daily number — water
-                intake, pages read, mood score, whatever's useful
-                to you.
-              </div>
-
-              <div
-                className="add-row"
-              >
-                <input
-                  className="form-input w-md"
-                  type="text"
-                  placeholder="Name (e.g. Water Intake)"
-                  value={newTrackerLabel}
-                  onChange={(e) =>
-                    setNewTrackerLabel(e.target.value)
-                  }
-                  
-                />
-
-                <input
-                  className="form-input w-sm"
-                  type="text"
-                  placeholder="Unit (e.g. cups)"
-                  value={newTrackerUnit}
-                  onChange={(e) =>
-                    setNewTrackerUnit(e.target.value)
-                  }
-                  
-                />
-
-                <button
-                  className="btn-primary"
-                  onClick={handleAddTracker}
-                  disabled={
-                    savingTracker ||
-                    !newTrackerLabel.trim()
-                  }
-                >
-                  {savingTracker ? 'Adding…' : 'Add'}
-                </button>
-              </div>
-            </div>
-          )}
+          {activeType === 'period' && <CycleCard summary={cycleSummary} showEmpty />}
 
           {/* REMOVE CUSTOM TRACKER */}
           {activeCustomTracker && (
@@ -417,12 +283,12 @@ export default function TrackerPage({
               className="end-row"
             >
               <button
-                className="btn-secondary"
+                className="text-btn chip"
                 onClick={() =>
                   handleRemoveTracker(activeCustomTracker)
                 }
               >
-                <Icon name="icon-trash2" size={24} />
+                <Icon name="icon-trash2" size={18} />
                 Remove "{activeCustomTracker.label}"
               </button>
             </div>
@@ -441,15 +307,16 @@ export default function TrackerPage({
                 />
               )}
 
-              <label className="form-label">Date</label>
-
-              <input
+              <label className="stack">
+                <span className="section-label">Date</span>
+                <input
                 className="form-input"
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
                 max={todayISO()}
               />
+              </label>
 
               {activeType === 'sleep' && (
                 <SleepLogForm
@@ -487,7 +354,7 @@ export default function TrackerPage({
                 className="month-nav"
               >
                 <button
-                  className="btn-secondary"
+                  className="pill-btn"
                   onClick={() =>
                     setViewMonth((m) =>
                       shiftMonthKey(m, -1)
@@ -510,7 +377,7 @@ export default function TrackerPage({
 
                   {viewMonth !== currentMonthKey() && (
                     <button
-                      className="btn-secondary"
+                      className="text-btn"
                       onClick={() =>
                         setViewMonth(currentMonthKey())
                       }
@@ -521,7 +388,7 @@ export default function TrackerPage({
                 </div>
 
                 <button
-                  className="btn-secondary"
+                  className="pill-btn"
                   onClick={() =>
                     setViewMonth((m) =>
                       shiftMonthKey(m, 1)

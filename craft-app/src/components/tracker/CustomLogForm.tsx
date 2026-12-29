@@ -38,8 +38,8 @@ export default function CustomLogForm({ type, label, unit, date, onSaved }: Prop
   }
 
   return (
-    <div className="card">
-      <h3>{label} — {date}</h3>
+    <div className="form-panel">
+      <div className="card-heading">{label} — {date}</div>
       <label className="form-label">{unit ? `${label} (${unit})` : label}</label>
       <input
         className="form-input"
@@ -54,10 +54,9 @@ export default function CustomLogForm({ type, label, unit, date, onSaved }: Prop
         }}
       />
       <button
-        className="btn-primary"
+        className="btn btn-primary btn-block"
         onClick={handleSave}
         disabled={saving}
-        style={{ marginTop: '0.75rem' }}
       >
         {saving ? 'Saving…' : 'Save'}
       </button>

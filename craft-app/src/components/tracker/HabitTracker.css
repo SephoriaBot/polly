@@ -7,7 +7,7 @@
 .habit-tracker--loading {
   padding: 1.5rem;
   text-align: center;
-  color: #8a7a68;
+  color: var(--ink-muted);
 }
 
 .habit-tracker__error {
@@ -31,18 +31,18 @@
 
 .habit-tracker__title {
   margin: 0;
-  color: #5c4a3a;
+  color: var(--ink);
 }
 
 .habit-tracker__subtitle {
   margin: 0.15rem 0 0;
-  color: #8a7a68;
+  color: var(--ink-muted);
   font-size: 0.85rem;
 }
 
 .habit-add-btn {
-  border: 1px solid #eee2cf;
-  background: #fff;
+  border: 1px solid var(--border);
+  background: var(--surface);
   border-radius: 999px;
   padding: 0.5rem 1rem;
   font-size: 0.85rem;
@@ -51,7 +51,7 @@
 }
 
 .habit-tracker__empty {
-  border: 1px dashed #eee2cf;
+  border: 1px dashed var(--border);
   border-radius: 18px;
   padding: 1.5rem;
   text-align: center;
@@ -59,12 +59,12 @@
 
 .habit-tracker__empty-title {
   font-weight: 600;
-  color: #5c4a3a;
+  color: var(--ink);
   margin-bottom: 0.25rem;
 }
 
 .habit-tracker__empty-text {
-  color: #8a7a68;
+  color: var(--ink-muted);
   font-size: 0.85rem;
 }
 
@@ -77,11 +77,11 @@
 /* ---------- habit card ---------- */
 
 .habit-card {
-  background: #fdf9f3;
-  border: 1px solid #eee2cf;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 18px;
   padding: 1rem 1.25rem;
-  box-shadow: 0 2px 0 #eee2cf;
+  box-shadow: 0 2px 0 var(--border);
 }
 
 .habit-card__header {
@@ -93,12 +93,12 @@
 
 .habit-card__name {
   font-weight: 600;
-  color: #5c4a3a;
+  color: var(--ink);
 }
 
 .habit-card__streak {
   font-size: 0.8rem;
-  color: #8a9a7e;
+  color: var(--green-dark);
 }
 
 .habit-card__header-right {
@@ -131,12 +131,12 @@
 
 .habit-delete-confirm__yes,
 .habit-delete-confirm__no {
-  border: 1px solid #eee2cf;
+  border: 1px solid var(--border);
   border-radius: 999px;
   padding: 0.2rem 0.6rem;
   font-size: 0.75rem;
   cursor: pointer;
-  background: #fff;
+  background: var(--surface);
 }
 
 .habit-delete-confirm__yes {
@@ -163,7 +163,7 @@
 .habit-race__name {
   width: 2rem;
   font-size: 0.78rem;
-  color: #8a7a68;
+  color: var(--ink-muted);
 }
 
 .habit-race__track {
@@ -180,7 +180,7 @@
   bottom: 3px;
   height: 14px;
   border-radius: 999px;
-  background: #f2e9da;
+  background: var(--blush);
   overflow: hidden;
 }
 
@@ -201,9 +201,9 @@
   align-items: center;
   padding: 0 6px 0 8px;
   font-size: 0.65rem;
-  color: #8a7a68;
-  border-left: 2px dashed #d9c9ae;
-  background: #f2e9da;
+  color: var(--ink-muted);
+  border-left: 2px dashed var(--border);
+  background: var(--blush);
 }
 
 /* the racing creature, already facing right */
@@ -222,18 +222,18 @@
   width: 1.75rem;
   text-align: right;
   font-size: 0.8rem;
-  color: #8a7a68;
+  color: var(--ink-muted);
   font-variant-numeric: tabular-nums;
 }
 
 .habit-race__count.is-leading {
-  color: #5c4a3a;
+  color: var(--ink);
   font-weight: 700;
 }
 
 .habit-race__summary {
   font-size: 0.75rem;
-  color: #8a7a68;
+  color: var(--ink-muted);
   text-align: center;
 }
 
@@ -247,13 +247,13 @@
 
 .habit-card__prompt {
   font-size: 0.85rem;
-  color: #8a7a68;
+  color: var(--ink-muted);
   margin-right: auto;
 }
 
 .habit-btn {
-  border: 1px solid #eee2cf;
-  background: #fff;
+  border: 1px solid var(--border);
+  background: var(--surface);
   border-radius: 999px;
   padding: 0.35rem 0.9rem;
   font-size: 0.85rem;
@@ -280,8 +280,8 @@
 /* ---------- add habit form ---------- */
 
 .habit-add-form {
-  background: #fdf9f3;
-  border: 1px solid #eee2cf;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 18px;
   padding: 1.25rem;
   display: flex;
@@ -291,12 +291,12 @@
 
 .habit-add-form__heading h3 {
   margin: 0 0 0.15rem;
-  color: #5c4a3a;
+  color: var(--ink);
 }
 
 .habit-add-form__heading p {
   margin: 0;
-  color: #8a7a68;
+  color: var(--ink-muted);
   font-size: 0.85rem;
 }
 
@@ -324,18 +324,18 @@
 
 .habit-form-field > span {
   font-size: 0.8rem;
-  color: #8a7a68;
+  color: var(--ink-muted);
 }
 
 .habit-form-field input[type='text'],
 .habit-form-field input[type='number'],
 .habit-form-field select {
-  border: 1px solid #eee2cf;
+  border: 1px solid var(--border);
   border-radius: 10px;
   padding: 0.5rem 0.7rem;
   font-size: 0.9rem;
-  background: #fff;
-  color: #5c4a3a;
+  background: var(--surface);
+  color: var(--ink);
 }
 
 .habit-form-row {
@@ -344,8 +344,8 @@
 }
 
 .habit-form-cancel {
-  border: 1px solid #eee2cf;
-  background: #fff;
+  border: 1px solid var(--border);
+  background: var(--surface);
   border-radius: 999px;
   padding: 0.45rem 1rem;
   font-size: 0.85rem;
@@ -378,8 +378,8 @@
 
 .habit-target-option {
   flex: 1;
-  border: 1px solid #eee2cf;
-  background: #fff;
+  border: 1px solid var(--border);
+  background: var(--surface);
   border-radius: 999px;
   padding: 0.4rem 0.8rem;
   font-size: 0.85rem;
@@ -387,9 +387,9 @@
 }
 
 .habit-target-option.is-active {
-  background: #5c4a3a;
-  border-color: #5c4a3a;
-  color: #fdf9f3;
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--surface);
 }
 
 /* ---------- color picker ---------- */
@@ -414,7 +414,7 @@
 }
 
 .habit-color-option.is-active {
-  border-color: #5c4a3a;
+  border-color: var(--ink);
 }
 
 .habit-color-option--blush {
@@ -455,7 +455,7 @@
   gap: 0.6rem;
   margin-top: 0.75rem;
   padding-top: 0.75rem;
-  border-top: 1px dashed #eee2cf;
+  border-top: 1px dashed var(--border);
 }
 
 .habit-predict__input-row {
@@ -474,7 +474,7 @@
 
 .habit-predict__note {
   margin: 0;
-  color: #8a7a68;
+  color: var(--ink-muted);
   font-size: 0.85rem;
 }
 
@@ -492,18 +492,44 @@
   justify-content: space-between;
   align-items: baseline;
   padding: 0.45rem 0.75rem;
-  background: #fff;
-  border: 1px solid #eee2cf;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 12px;
 }
 
 .habit-predict__span {
-  color: #8a7a68;
+  color: var(--ink-muted);
   font-size: 0.9rem;
 }
 
 .habit-predict__amount {
-  color: #5c4a3a;
+  color: var(--ink);
   font-weight: 600;
   font-size: 1rem;
 }
+
+/* ---------- roomier sizing, matches styles/ui.css ---------- */
+.habit-tracker { gap: 20px; }
+.habit-tracker__top { flex-wrap: wrap; gap: 12px; }
+.habit-tracker__list { gap: 16px; }
+.habit-card { padding: 18px 16px; border-radius: 20px; box-shadow: none; }
+.habit-card__header { align-items: center; gap: 10px; margin-bottom: 14px; }
+.habit-card__name { font-size: 1.05rem; font-weight: 800; }
+.habit-race { gap: 12px; margin-bottom: 16px; }
+.habit-race__summary { font-size: 0.85rem; }
+.habit-card__checkin { gap: 10px; }
+.habit-card__prompt { flex-basis: 100%; font-size: 0.95rem; }
+.habit-add-btn,
+.habit-btn,
+.habit-form-save,
+.habit-form-cancel,
+.habit-target-option { min-height: 40px; padding: 0 18px; font-size: 0.9rem; font-family: inherit; color: var(--ink); }
+.habit-btn.is-good { color: #2f4a34; }
+.habit-btn.is-bad { color: #5c2028; }
+.habit-form-save { color: #2f4a34; }
+.habit-target-option.is-active { color: var(--surface); }
+.habit-add-form { gap: 16px; padding: 16px; border-radius: 20px; }
+.habit-form-row { flex-wrap: wrap; }
+.habit-form-field input[type='text'],
+.habit-form-field input[type='number'],
+.habit-form-field select { min-height: 42px; font-size: 0.95rem; }

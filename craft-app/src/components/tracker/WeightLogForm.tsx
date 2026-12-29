@@ -36,8 +36,8 @@ export default function WeightLogForm({ date, onSaved }: Props) {
   }
 
   return (
-    <div className="card">
-      <h3>Weight — {date}</h3>
+    <div className="form-panel">
+      <div className="card-heading">Weight — {date}</div>
       <label className="form-label">Weight (lbs)</label>
       <input
         className="form-input"
@@ -52,10 +52,9 @@ export default function WeightLogForm({ date, onSaved }: Props) {
         }}
       />
       <button
-        className="btn-primary"
+        className="btn btn-primary btn-block"
         onClick={handleSave}
         disabled={saving}
-        style={{ marginTop: '0.75rem' }}
       >
         {saving ? 'Saving…' : 'Save'}
       </button>

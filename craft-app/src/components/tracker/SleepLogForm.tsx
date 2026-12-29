@@ -39,8 +39,8 @@ export default function SleepLogForm({ date, onSaved }: Props) {
 
 
   return (
-    <div className="card">
-      <h3>Sleep — {date}</h3>
+    <div className="form-panel">
+      <div className="card-heading">Sleep — {date}</div>
 
       <label className="form-label">Hours slept</label>
       <input
@@ -61,12 +61,12 @@ export default function SleepLogForm({ date, onSaved }: Props) {
       />
 
       <label className="form-label">Quality</label>
-      <div style={{ display: 'flex', gap: '0.5rem' }}>
+      <div className="action-row">
         {[1, 2, 3, 4, 5].map((q) => (
           <button
             key={q}
             type="button"
-            className={quality === q ? 'btn-primary' : 'btn-secondary'}
+            className={`pill-toggle chip${quality === q ? ' is-on' : ''}`}
             onClick={() => setQuality(q)}
           >
             {q}
@@ -75,10 +75,9 @@ export default function SleepLogForm({ date, onSaved }: Props) {
       </div>
 
       <button
-        className="btn-primary"
+        className="btn btn-primary btn-block"
         onClick={handleSave}
         disabled={saving}
-        style={{ marginTop: '0.75rem' }}
       >
         {saving ? 'Saving…' : 'Save'}
       </button>

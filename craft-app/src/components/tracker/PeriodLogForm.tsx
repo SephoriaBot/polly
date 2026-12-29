@@ -104,16 +104,16 @@ export default function PeriodLogForm({ date, onSaved }: Props) {
   }
 
   return (
-    <div className="card">
-      <h3>Cycle — {date}</h3>
+    <div className="form-panel">
+      <div className="card-heading">Cycle — {date}</div>
 
-      <h4>Mood</h4>
+      <div className="section-label subsection">Mood</div>
       <div className="chip-row">
         {MOODS.map((m) => (
           <button
             key={m.value}
             type="button"
-            className={mood === m.value ? 'btn-primary' : 'btn-secondary'}
+            className={`pill-toggle chip${mood === m.value ? ' is-on' : ''}`}
             onClick={() => setMood(m.value)}
           >
             <Icon name={m.icon} size={16} /> {m.label}
@@ -121,11 +121,11 @@ export default function PeriodLogForm({ date, onSaved }: Props) {
         ))}
       </div>
 
-      <h4 style={{ marginTop: '1rem' }}>Flow</h4>
+      <div className="section-label subsection">Flow</div>
       <div className="chip-row">
         <button
           type="button"
-          className={flow === null ? 'btn-primary' : 'btn-secondary'}
+          className={`pill-toggle chip${flow === null ? ' is-on' : ''}`}
           onClick={() => setFlow(null)}
         >
           None
@@ -134,7 +134,7 @@ export default function PeriodLogForm({ date, onSaved }: Props) {
           <button
             key={f.value}
             type="button"
-            className={flow === f.value ? 'btn-primary' : 'btn-secondary'}
+            className={`pill-toggle chip${flow === f.value ? ' is-on' : ''}`}
             onClick={() => setFlow(f.value)}
           >
             {f.label}
@@ -145,19 +145,19 @@ export default function PeriodLogForm({ date, onSaved }: Props) {
       {looksLikeNewPeriod && (
         <div className="hint-text" style={{ marginTop: '0.5rem' }}>
           No bleeding logged in the last couple of weeks — is this the first day of a new period?{' '}
-          <button type="button" className="btn-secondary" onClick={() => setBleedingStart(true)}>
+          <button type="button" className="text-btn" onClick={() => setBleedingStart(true)}>
             Mark as period start
           </button>
         </div>
       )}
 
-      <h4 style={{ marginTop: '1rem' }}>Symptoms</h4>
+      <div className="section-label subsection">Symptoms</div>
       <div className="chip-row">
         {SYMPTOM_OPTIONS.map((s) => (
           <button
             key={s.id}
             type="button"
-            className={symptoms.includes(s.id) ? 'btn-primary' : 'btn-secondary'}
+            className={`pill-toggle chip${symptoms.includes(s.id) ? ' is-on' : ''}`}
             onClick={() => toggleSymptom(s.id)}
           >
             {s.label}
@@ -165,17 +165,17 @@ export default function PeriodLogForm({ date, onSaved }: Props) {
         ))}
       </div>
 
-      <div className="chip-row" style={{ marginTop: '1rem' }}>
+      <div className="chip-row subsection">
         <button
           type="button"
-          className={bleedingStart ? 'btn-primary' : 'btn-secondary'}
+          className={`pill-toggle chip${bleedingStart ? ' is-on' : ''}`}
           onClick={() => setBleedingStart((v) => !v)}
         >
           <Icon name="heart-medical" size={16} /> Period started today
         </button>
         <button
           type="button"
-          className={bleedingEnd ? 'btn-primary' : 'btn-secondary'}
+          className={`pill-toggle chip${bleedingEnd ? ' is-on' : ''}`}
           onClick={() => setBleedingEnd((v) => !v)}
         >
           <Icon name="clipboard-check" size={16} /> Period ended today
@@ -204,14 +204,12 @@ export default function PeriodLogForm({ date, onSaved }: Props) {
         placeholder="Note (optional)"
         value={note}
         onChange={(e) => setNote(e.target.value)}
-        style={{ marginTop: '1rem' }}
       />
 
       <button
-        className="btn-primary"
+        className="btn btn-primary btn-block"
         onClick={handleSave}
         disabled={saving}
-        style={{ marginTop: '0.75rem' }}
       >
         {saving ? 'Saving…' : 'Save'}
       </button>

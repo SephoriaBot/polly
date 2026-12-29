@@ -109,8 +109,8 @@ export default function TrackerOverlap({ refreshKey = 0 }: { refreshKey?: number
   const configB = TRACKER_CONFIG[metricB];
 
   return (
-    <div>
-      <div style={{ display: 'flex', gap: '0.5rem', margin: '1rem 0', flexWrap: 'wrap' }}>
+    <div className="page-body">
+      <div style={{ display: 'flex', gap: '0.5rem', margin: 0, flexWrap: 'wrap' }}>
         <div style={{ flex: 1, minWidth: 120 }}>
           <label className="form-label">Metric A</label>
           <select
@@ -141,11 +141,11 @@ export default function TrackerOverlap({ refreshKey = 0 }: { refreshKey?: number
         </div>
       </div>
 
-      <div style={{ display: 'flex', gap: '0.5rem', margin: '0 0 1rem' }}>
+      <div style={{ display: 'flex', gap: '0.5rem', margin: 0 }}>
         {[30, 90, 180].map((d) => (
           <button
             key={d}
-            className={rangeDays === d ? 'btn-primary' : 'btn-secondary'}
+            className={`pill-toggle${rangeDays === d ? ' is-on' : ''}`}
             onClick={() => setRangeDays(d)}
           >
             {d}d
