@@ -275,7 +275,6 @@ export default function TrackerPage({
         <HabitTracker />
       ) : (
         <>
-          {activeType === 'period' && <CycleCard summary={cycleSummary} showEmpty />}
 
           {/* REMOVE CUSTOM TRACKER */}
           {activeCustomTracker && (
@@ -297,15 +296,7 @@ export default function TrackerPage({
           {/* NORMAL TRACKERS */}
           {!isOverlap && (
             <>
-              {activeType === 'period' && (
-                <CycleCalendar
-                  marker={dayMarker}
-                  today={todayISO()}
-                  selectedDate={date}
-                  onSelectDate={setDate}
-                  moods={cycleSummary.moodByPhase}
-                />
-              )}
+              
 
               <label className="stack">
                 <span className="section-label">Date</span>
@@ -348,6 +339,18 @@ export default function TrackerPage({
                   onSaved={handleSaved}
                 />
               )}
+
+              {activeType === 'period' && (
+                <CycleCalendar
+                  marker={dayMarker}
+                  today={todayISO()}
+                  selectedDate={date}
+                  onSelectDate={setDate}
+                  moods={cycleSummary.moodByPhase}
+                />
+              )}
+
+              {activeType === 'period' && <CycleCard summary={cycleSummary} showEmpty />}
 
               {/* MONTH NAVIGATION */}
               <div
