@@ -4,25 +4,17 @@
 // Runs from Vercel Cron (see vercel.json) and sends ONE push per person,
 // only when something happened today:
 //   - a chore came due today
-//   - a quest spawned (the daily quest roll now happens here for anyone
-//     with notifications on, so the quest exists before you open Polly)
 //   - you have an appointment today
 // If none of those is true, nothing is sent.
 //
 // Two cron entries (10:00 and 11:00 UTC) cover daylight saving; the code
-// only does its work when it is 6am Eastern.
+// only does its work when it is 5am Eastern.
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import webpush from 'web-push';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 
 const TZ = 'America/New_York';
 const SEND_HOUR = 5;
-
-// Keep these in step with src/lib/questSystem.ts
-const DAILY_SPAWN_CHANCE = 0.4;
-// Cosmetics are the common drop, eggs the rare one (3:1).
-const REWARD_TYPES = ['cosmetic', 'cosmetic', 'cosmetic', 'egg'] as const;
-type RewardType = 'cosmetic' | 'egg';
 
 // ---------- time helpers (all in Eastern time) ----------
 
@@ -58,115 +50,12 @@ function dayNumber(key: string): number {
   return Math.round(Date.UTC(y, m - 1, d) / 86400000);
 }
 
-function endOfTodayIso(todayKey: string): string {
-  const [y, m, d] = todayKey.split('-').map(Number);
-  const guess = Date.UTC(y, m - 1, d, 23, 59, 59, 999);
-  const p = tzParts(new Date(guess));
-  const asIfUtc = Date.UTC(p.y, p.m - 1, p.d, p.h, p.min, p.s);
-  const offset = asIfUtc - Math.floor(guess / 1000) * 1000;
-  return new Date(guess - offset).toISOString();
-}
-
 function timeLabel(iso: string): string {
   return new Intl.DateTimeFormat('en-US', {
     timeZone: TZ,
     hour: 'numeric',
     minute: '2-digit',
   }).format(new Date(iso));
-}
-
-// ---------- quest spawning (mirrors src/lib/questSystem.ts) ----------
-
-async function rollReward(db: SupabaseClient, userId: string) {
-  const type: RewardType = REWARD_TYPES[Math.floor(Math.random() * REWARD_TYPES.length)];
-  const base = {
-    reward_type: type as RewardType,
-    reward_cosmetic_id: null as string | null,
-    reward_points: null as number | null,
-    reward_shelf_item_key: null as string | null,
-  };
-
-  if (type === 'egg') {
-    return base;
-  }
-
-  const [{ data: cosmetics }, { data: ownedRows }] = await Promise.all([
-    db.from('cosmetics').select('id'),
-    db.from('user_cosmetics').select('cosmetic_id').eq('user_id', userId),
-  ]);
-  const ownedIds = new Set((ownedRows ?? []).map((r) => r.cosmetic_id));
-  const pool = (cosmetics ?? []).filter((c) => !ownedIds.has(c.id));
-  if (pool.length === 0) {
-    // Every cosmetic is owned — give an egg instead of a duplicate.
-    return { ...base, reward_type: 'egg' as RewardType };
-  }
-  const picked = pool[Math.floor(Math.random() * pool.length)];
-  return { ...base, reward_type: 'cosmetic' as RewardType, reward_cosmetic_id: picked.id as string };
-}
-
-// Returns the new quest's title if one spawned, otherwise null.
-async function maybeSpawnQuest(db: SupabaseClient, userId: string, today: string): Promise<string | null> {
-  const { data: active } = await db
-    .from('quests')
-    .select('id')
-    .eq('user_id', userId)
-    .eq('status', 'active')
-    .limit(1);
-  if (active && active.length > 0) return null;
-
-  const { data: spawnState } = await db
-    .from('quest_spawn_state')
-    .select('last_roll_date')
-    .eq('user_id', userId)
-    .maybeSingle();
-  if (spawnState?.last_roll_date === today) return null;
-
-  await db
-    .from('quest_spawn_state')
-    .upsert({ user_id: userId, last_roll_date: today }, { onConflict: 'user_id' });
-
-  if (Math.random() >= DAILY_SPAWN_CHANCE) return null;
-
-  const [{ data: chores }, { data: templates }] = await Promise.all([
-    db.from('chores').select('id, name, estimated_minutes').eq('user_id', userId),
-    db.from('quest_templates').select('id, title, difficulty').eq('active', true),
-  ]);
-
-  const pool = [
-    ...(chores ?? []).map((c) => ({
-      source_type: 'chore' as const,
-      chore_id: c.id as string,
-      template_id: null as string | null,
-      title: c.name as string,
-      difficulty: (c.estimated_minutes ?? 15) as number,
-    })),
-    ...(templates ?? []).map((t) => ({
-      source_type: 'action' as const,
-      chore_id: null as string | null,
-      template_id: t.id as string,
-      title: t.title as string,
-      difficulty: (t.difficulty ?? 1) as number,
-    })),
-  ];
-  if (pool.length === 0) return null;
-
-  const candidate = pool[Math.floor(Math.random() * pool.length)];
-  const reward = await rollReward(db, userId);
-
-  const { error } = await db.from('quests').insert({
-    user_id: userId,
-    source_type: candidate.source_type,
-    chore_id: candidate.chore_id,
-    template_id: candidate.template_id,
-    title: candidate.title,
-    ...reward,
-    expires_at: endOfTodayIso(today),
-  });
-  if (error) {
-    console.error('daily-push: quest insert failed', error);
-    return null;
-  }
-  return candidate.title;
 }
 
 // ---------- chores due today / appointments today ----------
@@ -219,7 +108,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(500).json({ error: 'Not configured' });
   }
 
-  // Only act at 6am Eastern (?force=1 skips this, for testing).
+  // Only act at 5am Eastern (?force=1 skips this, for testing).
   const now = new Date();
   if (tzParts(now).h !== SEND_HOUR && req.query.force !== '1') {
     return res.status(200).json({ skipped: 'not send hour' });
@@ -246,9 +135,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   for (const [userId, userSubs] of byUser) {
     try {
       const lines: string[] = [];
-
-      const quest = await maybeSpawnQuest(db, userId, today);
-      if (quest) lines.push(`New quest: ${quest}`);
 
       const chores = await choresDueToday(db, userId, today);
       if (chores.length > 0) lines.push(`Chores due: ${chores.join(', ')}`);
