@@ -2,8 +2,6 @@ import { useEffect, useState } from 'react';
 import Icon from '../Icon';
 import {
   ResponsiveContainer,
-  BarChart,
-  Bar,
   LineChart,
   Line,
   XAxis,
@@ -16,7 +14,6 @@ import { getTrackerLogsInRange, deleteTrackerLog } from '../../lib/trackerApi';
 import type { TrackerType, TrackerLog, PeriodValue } from '../../types/tracker';
 import EmptyState from '../EmptyState';
 import emptyTracker from '../../assets/icons/empty-trackers.png';
-import StitchDivider from '../StitchDivider';
 
 interface Props {
   type: TrackerType;
@@ -72,10 +69,6 @@ export default function TrackerChart({ type, startDate, endDate, refreshKey, lab
     setDeletingDate(null);
     loadLogs();
   }
-
-  <StitchDivider />
-
-  {/* ENTRIES LIST */}
 
   function EntriesList() {
     if (logs.length === 0) return null;
@@ -139,10 +132,6 @@ export default function TrackerChart({ type, startDate, endDate, refreshKey, lab
   }
 
   if (type === 'sleep') {
-    const hoursData = logs.map((l) => ({
-      date: l.log_date.slice(5),
-      hours: parseValue(l.value).hours ?? 0,
-    }));
     const qualityData = logs.map((l) => ({
       date: l.log_date.slice(5),
       quality: parseValue(l.value).quality ?? 0,
@@ -151,17 +140,6 @@ export default function TrackerChart({ type, startDate, endDate, refreshKey, lab
     return (
       <>
         <div className="card">
-          <h3><Icon name="moon-cloud" size={18} /> Sleep — Hours</h3>
-          <ResponsiveContainer width="100%" height={180}>
-            <BarChart data={hoursData}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="date" fontSize={12} />
-              <YAxis fontSize={12} />
-              <Tooltip />
-              <Bar dataKey="hours" fill="var(--green-dark)" radius={[4, 4, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-
           <h3 style={{ marginTop: '1rem' }}><Icon name="moon-cloud" size={18} /> Sleep — Quality</h3>
           <ResponsiveContainer width="100%" height={180}>
             <LineChart data={qualityData}>
