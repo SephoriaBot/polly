@@ -450,13 +450,12 @@ const [budget, setBudget] = useState<Budget>({ take_home: 0, fixed_expenses: 0, 
             });
             setPriorAnchor(payPeriodData.prior_week_anchor || "");
           }
-          if (payPeriodData.closed_week_start) {
-            setClosedWeekHours({
-              weekStart: payPeriodData.closed_week_start,
-              reg: joinHours(payPeriodData.closed_week_reg, payPeriodData.closed_week_ot),
-              ot: "",
-            });
+          const weeks: Record<string, string> = { ...(payPeriodData.closed_weeks || {}) };
+          const legacyStart = payPeriodData.closed_week_start;
+          if (legacyStart && weeks[legacyStart] === undefined) {
+            weeks[legacyStart] = joinHours(payPeriodData.closed_week_reg, payPeriodData.closed_week_ot);
           }
+          setClosedWeeks(weeks);
         }
 
         if (recurringHoursData && recurringHoursData.length > 0) {
@@ -949,9 +948,25 @@ const [budget, setBudget] = useState<Budget>({ take_home: 0, fixed_expenses: 0, 
     ? String(round2((parseFloat(priorWeekEffective.reg) || 0) + todayFoldedHours))
     : priorWeekEffective.reg;
 
-  const [closedWeekHours, setClosedWeekHours] = useState<{ weekStart: string; reg: string; ot: string }>({
-    weekStart: "", reg: "", ot: "",
-  });
+  // Hours for already-closed weeks, one entry per week (keyed by its Sunday),
+  // so typing into one month's card never overwrites another's.
+  const [closedWeeks, setClosedWeeks] = useState<Record<string, string>>({});
+
+  // The closed week a calendar starting on `start` asks about: the one paid
+  // out on the first Wednesday on or after that day.
+  const closedWeekKeyFor = (start: Date) => {
+    const d = new Date(start);
+    while (d.getDay() !== 3) d.setDate(d.getDate() + 1);
+    d.setDate(d.getDate() - 10);
+    return dateKey(d);
+  };
+
+  const todayForWeek = new Date();
+  todayForWeek.setHours(0, 0, 0, 0);
+  const currentClosedKey = closedWeekKeyFor(calendarStartFor(budget.balance_settled_through, todayForWeek));
+  const viewingThisMonth = selectedYear === todayForWeek.getFullYear() && selectedMonth === todayForWeek.getMonth() + 1;
+  const viewClosedKey = viewingThisMonth ? currentClosedKey : closedWeekKeyFor(new Date(selectedYear, selectedMonth - 1, 1));
+  const closedWeekHours = { weekStart: viewClosedKey, reg: closedWeeks[viewClosedKey] ?? "", ot: "" };
 
   const payPeriodSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
@@ -964,18 +979,21 @@ const [budget, setBudget] = useState<Budget>({ take_home: 0, fixed_expenses: 0, 
         prior_week_reg: priorWeekHours.reg,
         prior_week_ot: priorWeekHours.ot,
         prior_week_anchor: priorAnchor || null,
-        closed_week_start: closedWeekHours.weekStart,
-        closed_week_reg: closedWeekHours.reg,
-        closed_week_ot: closedWeekHours.ot,
+        closed_weeks: closedWeeks,
+        // The Dashboard and nightly settle read these columns, so they always
+        // hold the week that matters for today, whatever month is on screen.
+        ...(closedWeeks[currentClosedKey] !== undefined
+          ? { closed_week_start: currentClosedKey, closed_week_reg: closedWeeks[currentClosedKey], closed_week_ot: "" }
+          : {}),
       }).then(({ error }) => {
         if (error) console.error("wallet_pay_period save failed:", error);
       });
     }, 800);
     return () => { if (payPeriodSaveTimer.current) clearTimeout(payPeriodSaveTimer.current); };
-  }, [priorWeekHours, priorAnchor, closedWeekHours, walletSettingsLoaded]);
+  }, [priorWeekHours, priorAnchor, closedWeeks, currentClosedKey, walletSettingsLoaded]);
 
   function setClosedWeekHoursValue(weekStart: string, value: string) {
-    setClosedWeekHours({ weekStart, reg: value, ot: "" });
+    setClosedWeeks(prev => ({ ...prev, [weekStart]: value }));
   }
 
   const [extraFunds, setExtraFunds] = useState<Record<string, string>>({});
@@ -1036,7 +1054,7 @@ const [budget, setBudget] = useState<Budget>({ take_home: 0, fixed_expenses: 0, 
 
   const payHours = useMemo(
     () => computePayHours(projectionDays, selectedYear === today.getFullYear() && selectedMonth === today.getMonth() + 1),
-    [projectionDays, dailyHours, recurringHours, priorWeekEffective.reg, priorWeekEffective.weekStart, closedWeekHours, selectedMonth, selectedYear]
+    [projectionDays, dailyHours, recurringHours, priorWeekEffective.reg, priorWeekEffective.weekStart, closedWeekHours.reg, closedWeekHours.weekStart, selectedMonth, selectedYear]
   );
 
   const effectiveOtWage = parseFloat(otWageOverride) > 0 ? parseFloat(otWageOverride) : budget.hourly_wage * 1.5;
@@ -1880,7 +1898,7 @@ async function updateMonthBill(
                   </select>
                   <div className="help-text">
                     {earlyPayPresetId === "amazon"
-                      ? "Follows real Anytime Pay: about 44% at 10 hours, 66% at 34, 64% at 40, 70% at 45 to 47, then 56% from 50 hours."
+                      ? "Follows real Anytime Pay: about 44% at 10 hours, 60% at 24, 66% at 34, 64% at 40, 70% at 45 to 47, then 60% from 50 hours."
                       : "Set your own safety buffer and hours threshold below."}
                   </div>
                   {earlyPayPresetId === "custom" && (
