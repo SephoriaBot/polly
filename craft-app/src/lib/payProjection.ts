@@ -97,7 +97,7 @@ export const EARLY_PAY_PRESETS: Record<EarlyPayPresetId, EarlyPayPreset> = {
     safetyBufferNormal: 0.02,
     safetyBufferHighHours: 0.07,
     highHoursThreshold: 51,
-    hoursCurve: [[10, 0.44], [20, 0.56], [30, 0.62], [40, 0.64], [45, 0.56]],
+    hoursCurve: [[10, 0.44], [20, 0.56], [30, 0.62], [34, 0.69], [42, 0.64], [50, 0.54]],
   },
 
   custom: {
